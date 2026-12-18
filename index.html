@@ -1,0 +1,2773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>esraa</title>
+  <meta name="description" content="Tap to open it." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="A bouquet for esraa" />
+  <meta property="og:description" content="Tap to open it." />
+  <meta property="og:image" content="https://modedewidar.github.io/bouquet-esraa/preview.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="A bouquet for esraa" />
+  <meta name="twitter:description" content="Tap to open it." />
+  <meta name="twitter:image" content="https://modedewidar.github.io/bouquet-esraa/preview.jpg" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      background-color: #000000;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #ffffff;
+      user-select: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Unobtrusive minimal controls in bottom-right corner */
+    .controls-wrapper {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0.2;
+      transition: opacity 0.3s ease;
+      z-index: 20;
+    }
+
+    body:hover .controls-wrapper,
+    .controls-wrapper:hover,
+    .controls-wrapper.visible {
+      opacity: 0.94;
+    }
+
+    .ctrl-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(16, 16, 20, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: rgba(255, 255, 255, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+      outline: none;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(54, 34, 46, 0.9);
+      border-color: rgba(242, 198, 214, 0.5);
+      transform: scale(1.06);
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.94);
+    }
+
+    .ctrl-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .ctrl-btn svg.filled {
+      fill: currentColor;
+      stroke: none;
+    }
+    /* ---------------- Name + share layer ---------------- */
+    .scrim {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 210px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.42) 45%, rgba(0, 0, 0, 0) 100%);
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .name-stack {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .vname {
+      margin: 0;
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: center;
+      max-width: 90vw;
+      font-weight: 300;
+      font-size: clamp(22px, 6.4vw, 33px);
+      line-height: 1.12;
+      letter-spacing: 0.34em;
+      margin-right: -0.34em;
+      color: #f9ebf1;
+      text-shadow: 0 0 22px rgba(242, 198, 214, 0.38), 0 1px 3px rgba(0, 0, 0, 0.65);
+    }
+
+    .vname.long {
+      font-size: clamp(16px, 4.4vw, 24px);
+      letter-spacing: 0.18em;
+      margin-right: -0.18em;
+    }
+
+    .vname .word { display: inline-flex; }
+
+    .vname .ch {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(7px);
+      animation: nameIn 820ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    }
+
+    .vname .gap { display: inline-block; width: 0.34em; }
+
+    @keyframes nameIn {
+      to { opacity: 1; transform: none; }
+    }
+
+    .name-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .pill {
+      -webkit-appearance: none;
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(20, 15, 20, 0.55);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      color: rgba(255, 255, 255, 0.84);
+      font: inherit;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 7px 13px;
+      border-radius: 9999px;
+      cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+      outline: none;
+    }
+
+    .pill:hover,
+    .pill:focus-visible {
+      color: #ffffff;
+      border-color: rgba(242, 198, 214, 0.55);
+      background: rgba(54, 34, 46, 0.75);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+      max-width: calc(100vw - 44px);
+      padding: 8px 14px;
+      border-radius: 9999px;
+      background: rgba(20, 16, 20, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f3e8ee;
+      font-size: 12.5px;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    .toast.show { opacity: 1; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .vname .ch { animation: none; opacity: 1; transform: none; }
+    }
+
+    /* Scene controls stay out of reach while the opening showcase runs */
+    body.intro-lock .controls-wrapper {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    /* The recording is part of the page: no player, no button. */
+    #bgm {
+      position: fixed;
+      left: -20px;
+      bottom: -20px;
+      width: 2px;
+      height: 2px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .hint {
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(252, 240, 245, 0.94);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+      opacity: 1;
+      transition: opacity 0.5s ease;
+      pointer-events: none;
+    }
+    .hint.gone { opacity: 0; }
+
+    /* Shown the moment the camera is handed to the viewer, so "it does not
+       respond" can never be the viewer's conclusion again. */
+    .drag-hint {
+      position: fixed;
+      left: 50%;
+      bottom: calc(200px + env(safe-area-inset-bottom, 0px));
+      transform: translate(-50%, 8px);
+      padding: 9px 15px;
+      border-radius: 999px;
+      background: rgba(22, 16, 20, 0.66);
+      border: 1px solid rgba(242, 198, 214, 0.28);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #f6e3ea;
+      font-size: 12.5px;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+      z-index: 18;
+    }
+
+    .drag-hint.show { opacity: 0.96; transform: translate(-50%, 0); }
+
+    /* Says during the showcase that the camera becomes theirs when it ends. */
+    .intro-cue {
+      position: fixed;
+      left: 50%;
+      top: calc(26px + env(safe-area-inset-top, 0px));
+      transform: translate(-50%, -6px);
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: rgba(22, 16, 20, 0.52);
+      border: 1px solid rgba(242, 198, 214, 0.20);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f0dbe3;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+      z-index: 18;
+    }
+
+    .intro-cue.show { opacity: 0.86; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body class="intro-lock">
+  <canvas id="scene"></canvas>
+
+  <!-- Name + share layer -->
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="name-stack" id="nameStack">
+    <h1 class="vname" id="vname" aria-label="esraa"></h1>
+    <div class="name-actions">
+      <button type="button" class="pill" id="btn-copy-link">Copy link</button>
+    </div>
+    <div class="hint gone" id="hint">Tap to open the bouquet</div>
+  </div>
+
+  <div class="drag-hint" id="dragHint">Drag to look around</div>
+  <div class="intro-cue" id="introCue">Drag to look once the show ends</div>
+
+  <!-- Music layer: the track is embedded in the page itself, no player UI -->
+  <audio id="bgm" preload="auto" playsinline webkit-playsinline aria-hidden="true" src="bgm.mp3"></audio>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Minimal corner controls -->
+  <div class="controls-wrapper" id="controls">
+    <button class="ctrl-btn" id="btn-play" title="Play / Pause" aria-label="Play or Pause">
+      <svg id="icon-pause" viewBox="0 0 24 24" class="filled">
+        <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+        <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+      </svg>
+      <svg id="icon-play" viewBox="0 0 24 24" class="filled" style="display:none;">
+        <polygon points="7,4 20,12 7,20"></polygon>
+      </svg>
+    </button>
+    <button class="ctrl-btn" id="btn-replay" title="Replay" aria-label="Replay Animation">
+      <svg viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+        <polyline points="3 3 3 8 8 8"></polyline>
+      </svg>
+    </button>
+    <button class="ctrl-btn" id="btn-reset" title="Reset Camera" aria-label="Reset Camera">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path>
+      </svg>
+    </button>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function init() {
+        try {
+          let canvas = document.getElementById("scene");
+          if (!canvas) return;
+          // -----------------------------
+          // Renderer
+          // The whole bouquet is one instanced draw call on the GPU. Drawing tens of
+          // thousands of individual quads from JS was main-thread CPU work that a
+          // phone GPU could never help with; this puts the per-voxel cost on the GPU.
+          // A canvas-2D path is kept for a browser without WebGL.
+          // -----------------------------
+          let gl = null;
+          let ctx = null;
+          const force2d = /[?&]render=2d/.test(window.location.search);
+          try {
+            if (!force2d) gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "high-performance" });
+          } catch (_) {}
+          if (!gl) {
+            try {
+              if (!force2d) gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, powerPreference: "high-performance" });
+            } catch (_) {}
+          }
+          let instExt = null;
+          if (gl && !gl.drawArraysInstanced) {
+            instExt = gl.getExtension("ANGLE_instanced_arrays");
+            if (!instExt) gl = null;
+          }
+          if (!gl) {
+            ctx = canvas.getContext("2d", { alpha: false });
+            if (!ctx) return;
+          }
+
+          const GL_STRIDE = 7;
+          let glReady = false;
+          let glData = null;
+          let glProg = null, glBgProg = null, glRes = null, glBgRes = null;
+          let glQuadBuf = null, glInstBuf = null, glBgBuf = null;
+          const glA = { corner: -1, xf: -1, color: -1, bg: -1 };
+
+          function setDivisor(idx, d) {
+            if (instExt) instExt.vertexAttribDivisorANGLE(idx, d);
+            else gl.vertexAttribDivisor(idx, d);
+          }
+
+          function glShader(type, src) {
+            const sh = gl.createShader(type);
+            gl.shaderSource(sh, src);
+            gl.compileShader(sh);
+            if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) || "shader");
+            return sh;
+          }
+
+          function glLink(vs, fs) {
+            const p = gl.createProgram();
+            gl.attachShader(p, glShader(gl.VERTEX_SHADER, vs));
+            gl.attachShader(p, glShader(gl.FRAGMENT_SHADER, fs));
+            gl.linkProgram(p);
+            if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || "link");
+            return p;
+          }
+
+          function initGL() {
+            glProg = glLink(
+              "attribute vec2 a_corner;attribute vec3 a_xf;attribute vec4 a_color;uniform vec2 u_res;varying vec4 v_color;" +
+              "void main(){vec2 p=a_xf.xy+a_corner*a_xf.z;gl_Position=vec4(p.x/u_res.x*2.0-1.0,1.0-p.y/u_res.y*2.0,0.0,1.0);v_color=a_color;}",
+              "precision mediump float;varying vec4 v_color;void main(){gl_FragColor=v_color;}"
+            );
+            glBgProg = glLink(
+              "attribute vec2 a_pos;varying vec2 v_uv;void main(){v_uv=a_pos*0.5+0.5;gl_Position=vec4(a_pos,0.0,1.0);}",
+              "precision mediump float;uniform vec2 u_res;varying vec2 v_uv;void main(){" +
+              "vec2 p=v_uv*u_res;vec2 c=vec2(u_res.x*0.5,u_res.y*0.44);" +
+              "float d=clamp(distance(p,c)/(max(u_res.x,u_res.y)*0.62),0.0,1.0);" +
+              "vec3 col=mix(vec3(0.109,0.063,0.090),vec3(0.043,0.024,0.035),smoothstep(0.0,0.55,d));" +
+              "col=mix(col,vec3(0.0),smoothstep(0.55,1.0,d));gl_FragColor=vec4(col,1.0);}"
+            );
+            glRes = gl.getUniformLocation(glProg, "u_res");
+            glBgRes = gl.getUniformLocation(glBgProg, "u_res");
+            glA.corner = gl.getAttribLocation(glProg, "a_corner");
+            glA.xf = gl.getAttribLocation(glProg, "a_xf");
+            glA.color = gl.getAttribLocation(glProg, "a_color");
+            glA.bg = gl.getAttribLocation(glBgProg, "a_pos");
+
+            glQuadBuf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, glQuadBuf);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1]), gl.STATIC_DRAW);
+
+            glBgBuf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, glBgBuf);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+
+            glInstBuf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, glInstBuf);
+            gl.bufferData(gl.ARRAY_BUFFER, MAXV * GL_STRIDE * 4, gl.DYNAMIC_DRAW);
+
+            glData = new Float32Array(MAXV * GL_STRIDE);
+            gl.disable(gl.DEPTH_TEST);
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            glReady = true;
+          }
+
+          // Swap in a fresh canvas: a canvas that has had a WebGL context can never
+          // hand out a 2D context, so the fallback needs a new element.
+          function fallbackTo2D() {
+            try {
+              const old = canvas;
+              const c2 = document.createElement("canvas");
+              c2.id = old.id;
+              c2.style.cssText = old.style.cssText;
+              if (old.parentNode) old.parentNode.replaceChild(c2, old);
+              canvas = c2;
+              ctx = c2.getContext("2d", { alpha: false });
+              gl = null;
+              glReady = false;
+              resize();
+            } catch (e) {}
+          }
+
+          function glBackground() {
+            gl.useProgram(glBgProg);
+            gl.uniform2f(glBgRes, width, height);
+            gl.bindBuffer(gl.ARRAY_BUFFER, glBgBuf);
+            gl.enableVertexAttribArray(glA.bg);
+            gl.vertexAttribPointer(glA.bg, 2, gl.FLOAT, false, 0, 0);
+            setDivisor(glA.bg, 0);
+            gl.drawArrays(gl.TRIANGLES, 0, 6);
+          }
+
+          function glInstances(count) {
+            gl.useProgram(glProg);
+            gl.uniform2f(glRes, width, height);
+            gl.bindBuffer(gl.ARRAY_BUFFER, glQuadBuf);
+            gl.enableVertexAttribArray(glA.corner);
+            gl.vertexAttribPointer(glA.corner, 2, gl.FLOAT, false, 0, 0);
+            setDivisor(glA.corner, 0);
+            gl.bindBuffer(gl.ARRAY_BUFFER, glInstBuf);
+            gl.bufferData(gl.ARRAY_BUFFER, glData.subarray(0, count * GL_STRIDE), gl.DYNAMIC_DRAW);
+            gl.enableVertexAttribArray(glA.xf);
+            gl.vertexAttribPointer(glA.xf, 3, gl.FLOAT, false, GL_STRIDE * 4, 0);
+            setDivisor(glA.xf, 1);
+            gl.enableVertexAttribArray(glA.color);
+            gl.vertexAttribPointer(glA.color, 4, gl.FLOAT, false, GL_STRIDE * 4, 12);
+            setDivisor(glA.color, 1);
+            if (instExt) instExt.drawArraysInstancedANGLE(gl.TRIANGLES, 0, 6, count);
+            else gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count);
+          }
+
+          const controlsEl = document.getElementById("controls");
+          const btnPlay = document.getElementById("btn-play");
+          const iconPause = document.getElementById("icon-pause");
+          const iconPlay = document.getElementById("icon-play");
+          const btnReplay = document.getElementById("btn-replay");
+          const btnReset = document.getElementById("btn-reset");
+
+          // -----------------------------
+          // State & Viewport Sizing
+          // -----------------------------
+          let width = 800;
+          let height = 600;
+          let dpr = 1;
+
+          let renderScale = 1.0;
+          let governorOn = true;
+          function resize() {
+            const cap = width < 520 ? 1.6 : 2;
+            dpr = Math.min(window.devicePixelRatio || 1, cap) * renderScale;
+            width = window.innerWidth || document.documentElement.clientWidth || 800;
+            height = window.innerHeight || document.documentElement.clientHeight || 600;
+            canvas.width = Math.round(width * dpr);
+            canvas.height = Math.round(height * dpr);
+            canvas.style.width = width + "px";
+            canvas.style.height = height + "px";
+            if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+          }
+
+          window.addEventListener("resize", resize);
+          resize();
+
+          // Animation & Camera State
+          const CYCLE_DURATION = 15.0;
+          let bgGrad = null, bgW = 0, bgH = 0;
+          let isPlaying = true;
+          let introLock = true;
+          let timeline = 0.0;
+          let showDone = false;
+          // The bouquet build has its own clock so the flowers keep opening even
+          // if the viewer grabs the camera early.
+          let revealClock = 0.0;
+          const REVEAL_TOTAL = 4.0;
+          // Held at frame 0 on a phone until the first real gesture can start the
+          // music, so the opening never runs silently behind the viewer's back.
+          let showHeld = !!window.__bouquetHold;
+          let idleTime = 0.0;
+          let camClock = 0.0;
+          let driftRate = 0.17;
+          let driftTarget = 0.17;
+
+          // Deep link helpers: ?t=<ms> jumps the loop, ?freeze=1 holds that frame.
+          try {
+            const qs = new URLSearchParams(window.location.search);
+            if (qs.has("t")) {
+              const ms = parseFloat(qs.get("t"));
+              if (!isNaN(ms)) timeline = clamp(ms / 1000, 0, CYCLE_DURATION - 0.05);
+            }
+            if (qs.get("freeze") === "1") isPlaying = false;
+            if (qs.has("scale")) {
+              const sc = parseFloat(qs.get("scale"));
+              if (!isNaN(sc)) { renderScale = clamp(sc, 0.4, 1.5); governorOn = false; }
+            }
+            if (qs.get("unlock") === "1") {
+              introLock = false;
+              document.body.classList.remove("intro-lock");
+            }
+            revealClock = timeline;
+          } catch (_) {}
+
+          let lastTime = performance.now();
+          const frameTimes = [];
+          const jsMs = [];
+          let frameCounter = 0;
+          function frameStats() {
+            const a = frameTimes.slice(-120);
+            if (!a.length) return { n: 0 };
+            const s = a.slice().sort((x, y) => x - y);
+            return {
+              n: a.length,
+              avg: +(a.reduce((p, c) => p + c, 0) / a.length).toFixed(1),
+              p50: +s[Math.floor(s.length * 0.5)].toFixed(1),
+              p95: +s[Math.floor(s.length * 0.95)].toFixed(1),
+              max: +s[s.length - 1].toFixed(1)
+            };
+          }
+
+          let userYaw = 0.0;
+          let userPitch = 0.0;
+          let userZoom = 1.0;
+          let targetUserYaw = 0.0;
+          let targetUserPitch = 0.0;
+          let targetUserZoom = 1.0;
+
+          let isDragging = false;
+          let lastPointerX = 0;
+          let lastPointerY = 0;
+          let activePinchDist = null;
+          let controlsTimer = null;
+
+          function revealControls() {
+            if (introLock || !controlsEl) return;
+            controlsEl.classList.add("visible");
+            clearTimeout(controlsTimer);
+            controlsTimer = setTimeout(() => {
+              controlsEl.classList.remove("visible");
+            }, 2600);
+          }
+
+          // -----------------------------
+          // Orbit / zoom input
+          // A finger on the glass is the whole point of this page, so the drag is
+          // wired for both pointer and raw touch events and it never silently
+          // ignores a gesture: during the locked showcase the first real drag
+          // hands the camera over instead of being swallowed.
+          // -----------------------------
+          const hasPointer = ("onpointerdown" in window);
+          const pointers = new Map();
+          let lastPointerDownAt = 0;
+          let gestureStartX = 0;
+          let gestureStartY = 0;
+          let pinchStartDist = 0;
+
+          function isChrome(el) {
+            return !!(el && el.closest && el.closest("button, a, input, label"));
+          }
+
+          function beginOrbit(x, y) {
+            revealControls();
+            driftTarget = 0;
+            isDragging = true;
+            lastPointerX = x;
+            lastPointerY = y;
+            gestureStartX = x;
+            gestureStartY = y;
+          }
+
+          function applyOrbit(dx, dy) {
+            targetUserYaw += dx * 0.0072;
+            targetUserPitch = clamp(targetUserPitch + dy * 0.0062, -0.75, 0.75);
+          }
+
+          function moveOrbit(x, y) {
+            if (!isDragging) return;
+            const dx = x - lastPointerX;
+            const dy = y - lastPointerY;
+            lastPointerX = x;
+            lastPointerY = y;
+            // The showcase owns the camera until it ends; the cue on screen says so.
+            if (introLock) return;
+            applyOrbit(dx, dy);
+          }
+
+          function pinchTo(dist) {
+            if (!pinchStartDist) return;
+            // Fingers apart brings the camera closer, the way every photo viewer works.
+            targetUserZoom = clamp(targetUserZoom * (pinchStartDist / dist), 0.55, 2.4);
+            pinchStartDist = dist;
+          }
+
+          if (hasPointer) {
+            window.addEventListener("pointerdown", (e) => {
+              if (isChrome(e.target)) return;
+              // A pointerup can be lost (the finger lifts over another app, the page
+              // is backgrounded, the browser cancels the gesture). Without this the
+              // map keeps a ghost finger and every later touch is mistaken for a
+              // pinch, which is exactly how a page ends up "not responding".
+              const nowMs = performance.now();
+              if (nowMs - lastPointerDownAt > 700) pointers.clear();
+              lastPointerDownAt = nowMs;
+              pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+              if (pointers.size >= 2) {
+                const p = Array.from(pointers.values());
+                pinchStartDist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+                isDragging = false;
+                return;
+              }
+              beginOrbit(e.clientX, e.clientY);
+            }, { passive: true });
+
+            window.addEventListener("pointermove", (e) => {
+              if (pointers.has(e.pointerId)) {
+                pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+              }
+              if (pointers.size >= 2) {
+                const p = Array.from(pointers.values());
+                pinchTo(Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y));
+                return;
+              }
+              moveOrbit(e.clientX, e.clientY);
+            }, { passive: true });
+
+            const endPointer = (e) => {
+              pointers.delete(e.pointerId);
+              if (pointers.size < 2) pinchStartDist = 0;
+              if (pointers.size === 0) isDragging = false;
+            };
+            const clearPointers = () => { pointers.clear(); pinchStartDist = 0; isDragging = false; };
+            window.addEventListener("blur", clearPointers);
+            document.addEventListener("visibilitychange", function () {
+              if (document.visibilityState === "hidden") clearPointers();
+            });
+            window.addEventListener("pointerup", endPointer, { passive: true });
+            window.addEventListener("pointercancel", endPointer, { passive: true });
+          } else {
+            window.addEventListener("touchstart", (e) => {
+              if (isChrome(e.target)) return;
+              if (e.touches.length === 2) {
+                isDragging = false;
+                pinchStartDist = Math.hypot(
+                  e.touches[0].clientX - e.touches[1].clientX,
+                  e.touches[0].clientY - e.touches[1].clientY
+                );
+                return;
+              }
+              beginOrbit(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+
+            window.addEventListener("touchmove", (e) => {
+              if (e.touches.length === 2) {
+                e.preventDefault();
+                pinchTo(Math.hypot(
+                  e.touches[0].clientX - e.touches[1].clientX,
+                  e.touches[0].clientY - e.touches[1].clientY
+                ));
+                return;
+              }
+              if (e.cancelable) e.preventDefault();
+              moveOrbit(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: false });
+
+            window.addEventListener("touchend", () => {
+              if (pointers.size < 2) pinchStartDist = 0;
+              isDragging = false;
+            }, { passive: true });
+          }
+
+          canvas.addEventListener("wheel", (e) => {
+            e.preventDefault();
+            revealControls();
+            const delta = -e.deltaY * 0.0011;
+            targetUserZoom = clamp(targetUserZoom / (1 + delta), 0.55, 2.4);
+          }, { passive: false });
+
+          let cueShown = false;
+          function showIntroCue() {
+            const el = document.getElementById("introCue");
+            if (!el || cueShown) return;
+            cueShown = true;
+            el.classList.add("show");
+          }
+          function hideIntroCue() {
+            const el = document.getElementById("introCue");
+            if (el) el.classList.remove("show");
+          }
+
+          function showDragHint() {
+            const el = document.getElementById("dragHint");
+            if (!el) return;
+            el.classList.add("show");
+            window.clearTimeout(showDragHint._t);
+            showDragHint._t = window.setTimeout(() => el.classList.remove("show"), 4200);
+          }
+
+          function endIntro(byUser) {
+            if (!introLock) return;
+            introLock = false;
+            document.body.classList.remove("intro-lock");
+            [btnPlay, btnReplay, btnReset].forEach((b) => {
+              if (!b) return;
+              b.disabled = false;
+              b.removeAttribute("aria-disabled");
+            });
+            revealControls();
+            hideIntroCue();
+            showDragHint();
+            if (byUser) driftTarget = 0;
+          }
+
+          if (introLock) {
+            [btnPlay, btnReplay, btnReset].forEach((b) => {
+              if (!b) return;
+              b.disabled = true;
+              b.setAttribute("aria-disabled", "true");
+            });
+          }
+
+          // Minimal Button Controls
+          if (btnPlay) {
+            btnPlay.addEventListener("click", () => {
+              if (introLock) return;
+              isPlaying = !isPlaying;
+              iconPause.style.display = isPlaying ? "block" : "none";
+              iconPlay.style.display = isPlaying ? "none" : "block";
+              revealControls();
+            });
+          }
+
+          if (btnReplay) {
+            btnReplay.addEventListener("click", () => {
+              if (introLock) return;
+              timeline = 0.0;
+              butterflyTrail.length = 0;
+              isPlaying = true;
+              iconPause.style.display = "block";
+              iconPlay.style.display = "none";
+              revealControls();
+            });
+          }
+
+          if (btnReset) {
+            btnReset.addEventListener("click", () => {
+              if (introLock) return;
+              targetUserYaw = 0.0;
+              targetUserPitch = 0.0;
+              targetUserZoom = 1.0;
+              revealControls();
+            });
+          }
+
+          // -----------------------------
+          // Math & Color Utilities
+          // -----------------------------
+          const TAU = Math.PI * 2;
+
+          function clamp(v, min, max) {
+            return v < min ? min : v > max ? max : v;
+          }
+
+          function lerp(a, b, t) {
+            return a + (b - a) * t;
+          }
+
+          function smoothstep(edge0, edge1, x) {
+            const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+            return t * t * (3 - 2 * t);
+          }
+
+          function easeOutCubic(t) {
+            const inv = 1 - clamp(t, 0, 1);
+            return 1 - inv * inv * inv;
+          }
+
+          function easeInOutSine(t) {
+            const k = clamp(t, 0, 1);
+            return -(Math.cos(Math.PI * k) - 1) / 2;
+          }
+
+          function easeOutBackSoft(t) {
+            const x = clamp(t, 0, 1);
+            const c1 = 1.15;
+            const c3 = c1 + 1;
+            return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+          }
+
+          function mixColor(c1, c2, t) {
+            const k = clamp(t, 0, 1);
+            return [
+              c1[0] + (c2[0] - c1[0]) * k,
+              c1[1] + (c2[1] - c1[1]) * k,
+              c1[2] + (c2[2] - c1[2]) * k
+            ];
+          }
+
+          function hexToRgb(hex) {
+            const h = hex.replace("#", "");
+            return [
+              parseInt(h.slice(0, 2), 16),
+              parseInt(h.slice(2, 4), 16),
+              parseInt(h.slice(4, 6), 16)
+            ];
+          }
+
+          // Deterministic PRNG for consistent lush bouquet layout
+          let seed = 88421;
+          function rand() {
+            seed = (seed * 1664525 + 1013904223) >>> 0;
+            return seed / 4294967296;
+          }
+
+          function norm3(x, y, z) {
+            const l = Math.hypot(x, y, z) || 1;
+            return [x / l, y / l, z / l];
+          }
+
+          function cross3(a, b) {
+            return [
+              a[1] * b[2] - a[2] * b[1],
+              a[2] * b[0] - a[0] * b[2],
+              a[0] * b[1] - a[1] * b[0]
+            ];
+          }
+
+          function dot3(a, b) {
+            return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+          }
+
+          function makeFrame(axis, spin = 0) {
+            const up = norm3(axis[0], axis[1], axis[2]);
+            const ref = Math.abs(up[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+            let right = cross3(ref, up);
+            const rLen = Math.hypot(right[0], right[1], right[2]) || 1;
+            right = [right[0] / rLen, right[1] / rLen, right[2] / rLen];
+            let fwd = cross3(up, right);
+            if (spin !== 0) {
+              const c = Math.cos(spin);
+              const s = Math.sin(spin);
+              const nr = [
+                right[0] * c + fwd[0] * s,
+                right[1] * c + fwd[1] * s,
+                right[2] * c + fwd[2] * s
+              ];
+              const nf = [
+                -right[0] * s + fwd[0] * c,
+                -right[1] * s + fwd[1] * c,
+                -right[2] * s + fwd[2] * c
+              ];
+              right = nr;
+              fwd = nf;
+            }
+            return { right, up, fwd };
+          }
+
+          function toWorld(frame, origin, lx, ly, lz) {
+            return [
+              origin[0] + frame.right[0] * lx + frame.up[0] * ly + frame.fwd[0] * lz,
+              origin[1] + frame.right[1] * lx + frame.up[1] * ly + frame.fwd[1] * lz,
+              origin[2] + frame.right[2] * lx + frame.up[2] * ly + frame.fwd[2] * lz
+            ];
+          }
+
+          // -----------------------------
+          // Color Palette Constants
+          // -----------------------------
+          const C_WRAP_DARK  = hexToRgb("#9e7386");
+          const C_WRAP_MID   = hexToRgb("#b88fa0");
+          const C_WRAP_LIGHT = hexToRgb("#c9a0b2");
+          const C_BOW_BASE   = hexToRgb("#e88fa8");
+          const C_BOW_LIGHT  = hexToRgb("#f2b1c4");
+
+          const C_LEAF_DEEP  = hexToRgb("#1b4d2e");
+          const C_LEAF_DARK  = hexToRgb("#276039");
+          const C_LEAF_MID   = hexToRgb("#286e41");
+          const C_LEAF_LIGHT = hexToRgb("#388a54");
+          const C_SHADOW_GREEN = mixColor(hexToRgb("#0f2a1c"), hexToRgb("#1b4d2e"), 0.45);
+
+          const C_LILY_CENTER = hexToRgb("#a32652");
+          const C_LILY_MID    = hexToRgb("#f29ab8");
+          const C_LILY_EDGE   = hexToRgb("#fff5f8");
+          const C_LILY_VEIN   = hexToRgb("#cbe0b8");
+          const C_LILY_SPEC   = hexToRgb("#7c1b3e");
+          const C_ANTHER      = hexToRgb("#f5a623");
+          const C_FILAMENT    = hexToRgb("#f7e8d0");
+          const C_STIGMA      = hexToRgb("#d6e89e");
+
+          const C_BABY_BREATH = hexToRgb("#f5f0f2");
+
+          // Baked into every voxel at build time, so it must exist before the bouquet
+          // is built rather than down in the render section.
+          const lightDir = norm3(0.45, 0.65, 0.85);
+
+          const TULIP_PALETTES = [
+            { dark: hexToRgb("#a83a5c"), mid: hexToRgb("#e8708f"), light: hexToRgb("#ffd9e2") },
+            { dark: hexToRgb("#8f2a49"), mid: hexToRgb("#d4557a"), light: hexToRgb("#ffc2d2") }
+          ];
+
+          const GERBERA_PALETTES = [
+            { dark: hexToRgb("#c0506f"), mid: hexToRgb("#f0a0b8"), light: hexToRgb("#fff2f6") },
+            { dark: hexToRgb("#b03a63"), mid: hexToRgb("#e87fa2"), light: hexToRgb("#ffe4ec") },
+            { dark: hexToRgb("#c98298"), mid: hexToRgb("#f7d8e2"), light: hexToRgb("#ffffff") }
+          ];
+
+          const PEONY_PALETTES = [
+            { dark: hexToRgb("#c4697f"), mid: hexToRgb("#f6c2cf"), light: hexToRgb("#fff6f8") },
+            { dark: hexToRgb("#b1546c"), mid: hexToRgb("#efb0c2"), light: hexToRgb("#fff0f4") }
+          ];
+
+          const ROSE_PALETTES = [
+            { dark: hexToRgb("#8f2f4d"), mid: hexToRgb("#d98fa6"), light: hexToRgb("#fff3f7") }, // Blush pink
+            { dark: hexToRgb("#7d2a45"), mid: hexToRgb("#b86580"), light: hexToRgb("#f7d2dd") }, // Dusty rose
+            { dark: hexToRgb("#c98d9d"), mid: hexToRgb("#f6dfe6"), light: hexToRgb("#ffffff") }, // Cream-white
+            { dark: hexToRgb("#a3324f"), mid: hexToRgb("#c9506b"), light: hexToRgb("#ffd0da") }  // Coral-pink
+          ];
+
+          // -----------------------------
+          // Voxel Storage
+          // -----------------------------
+          const staticVoxels = [];
+          const butterflyVoxels = [];
+          const butterflyTrail = [];
+          const powder = [];
+          let powderAcc = 0;
+
+          // The burst that turns a bare bow into a full bouquet: a puff of bright
+          // dust thrown out of the crown while every bloom arrives at once.
+          function spawnPowder() {
+            powderSpawned = true;
+            for (let i = 0; i < 430; i++) {
+              const a = rand() * TAU;
+              const el = (rand() - 0.30) * 1.5;
+              const r = 0.30 + rand() * 1.15;
+              const sp = 0.30 + rand() * 0.85;
+              powder.push({
+                x: Math.cos(a) * Math.cos(el) * r,
+                y: 0.62 + Math.sin(el) * 0.70 + rand() * 0.55,
+                z: Math.sin(a) * Math.cos(el) * r,
+                vx: Math.cos(a) * sp * 0.55,
+                vy: 0.20 + rand() * 0.80,
+                vz: Math.sin(a) * sp * 0.55,
+                life: 0.75 + rand() * 0.45,
+                size: 0.018 + rand() * 0.042
+              });
+            }
+          }
+
+          function pushVoxel(list, pos, nrm, col, size, category) {
+            const n = norm3(nrm[0], nrm[1], nrm[2]);
+            // Every voxel arrives from just outside its own resting place: a short
+            // slide along its normal and a whisper of jitter. Nothing crosses the
+            // scene, which is what made the first build read as confetti.
+            const slide = category === 0 ? 0.085 : 0.055;
+            const sx = pos[0] + n[0] * slide + (rand() - 0.5) * 0.018;
+            const sy = pos[1] + n[1] * slide - (category === 0 ? 0.05 : 0.02) + (rand() - 0.5) * 0.018;
+            const sz = pos[2] + n[2] * slide + (rand() - 0.5) * 0.018;
+
+            const hNorm = clamp((pos[1] + 2.35) / 4.2, 0, 1);
+            let t0 = 0;
+            let dur = 0.50;
+            let bloom = -1;
+            let distF = 0;
+
+            if (category === 0) {
+              // The paper and its bow are already tied on the very first frame: the
+              // page opens on a finished bow and nothing else exists yet.
+              const isBow = pos[1] > -1.85 && pos[1] < -1.26 && pos[2] > 0.18;
+              if (isBow) {
+                // Satin catches more light than the paper it is tied around.
+                col = [col[0] * 1.10 + 16, col[1] * 1.10 + 12, col[2] * 1.10 + 14];
+              }
+              t0 = -1.0;
+              dur = 0.60;
+            } else if (category === 1) {
+              // Greenery arrives with the flowers, all at once.
+              t0 = 1.10 + hNorm * 0.10;
+              dur = 1.90;
+            } else {
+              bloom = curBloom;
+              const b = bloomList[bloom];
+              if (b) {
+                distF = clamp(Math.hypot(pos[0] - b.x, pos[1] - b.y, pos[2] - b.z) / (b.rad || 0.4), 0, 1);
+              }
+              // One burst, not a queue: every bloom starts inside a 0.12 s window.
+              t0 = 1.20 + rand() * 0.22;
+              dur = 2.30;
+            }
+
+            // Light and ambient never change for a voxel, so they are baked here
+            // instead of being recomputed 56,000 times every frame.
+            const nl = clamp(n[0] * lightDir[0] + n[1] * lightDir[1] + n[2] * lightDir[2], 0, 1);
+            const aoB = clamp(0.62 + 0.38 * (pos[1] + 1.4) / 2.6, 0.50, 1.0);
+            list.push({
+              x: pos[0], y: pos[1], z: pos[2],
+              sx, sy, sz,
+              nx: n[0], ny: n[1], nz: n[2],
+              base: (0.46 + nl * 0.58) * aoB,
+              aoB,
+              r: clamp(Math.round(col[0]), 0, 255),
+              g: clamp(Math.round(col[1]), 0, 255),
+              b: clamp(Math.round(col[2]), 0, 255),
+              size,
+              t0, dur, bloom, distF,
+              cat: category,
+              swirl: (rand() > 0.5 ? 1 : -1) * (0.3 + rand() * 0.5)
+            });
+          }
+
+          // Blooms open one after another on the song's own beat grid. The supplied
+          // recording runs at about 80.7 BPM, so three blooms per beat keeps the
+          // build rhythmic instead of scattered.
+          const BLOOM_STEP = 0.3715 / 3;
+          const bloomList = [];
+          let curBloom = -1;
+
+          function registerBloom(origin, kind, rad) {
+            curBloom = bloomList.length;
+            bloomList.push({
+              x: origin[0], y: origin[1], z: origin[2],
+              a: Math.atan2(origin[2], origin[0]),
+              kind, rad, t0: 0
+            });
+            return curBloom;
+          }
+
+          // Lowest ring first, then round the bouquet, so the bloom order reads as
+          // a rising wave rather than a random scatter.
+          function assignBloomTimes() {
+            // A ripple: the blooms nearest the front open first and the wave travels
+            // round to the back, so the build reads as one rhythm.
+            const FRONT = Math.PI * 0.5;
+            const ringDist = (a) => Math.abs(((a - FRONT + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+            // Every bloom opens in the same window: the bouquet materialises as one
+            // object instead of a queue of flowers.
+            for (let i = 0; i < staticVoxels.length; i++) {
+              const v = staticVoxels[i];
+              if (v.bloom >= 0 && bloomList[v.bloom]) {
+                v.t0 = 1.20 + v.distF * 0.20;
+              }
+            }
+          }
+
+          // -----------------------------
+          // 1. Folded Mauve Wrapping Cone & Pink Satin Bow
+          // -----------------------------
+          function buildWrappingConeAndBow() {
+            const layers = 60;
+            const segs = 100;
+            const yBot = -2.25;
+            const yTop = 0.42;
+
+            for (let li = 0; li < layers; li++) {
+              const v = li / (layers - 1);
+              const y = lerp(yBot, yTop, v);
+              // Pinch at the waist (around v = 0.26) for classic tied bouquet silhouette
+              const waistPinch = 1.0 - 0.36 * Math.exp(-Math.pow((v - 0.26) / 0.14, 2));
+              const baseR = lerp(0.32, 1.38, Math.pow(v, 0.92)) * waistPinch;
+
+              // Outer ruffled collar folds rising behind the bouquet dome
+              for (let si = 0; si < segs; si++) {
+                const u = si / segs;
+                const theta = u * TAU;
+                const foldWave = Math.sin(theta * 7 + 0.4) * 0.055 + Math.cos(theta * 13 - 0.8) * 0.022;
+                const ruffle = foldWave * smoothstep(0.35, 1.0, v);
+                // Slightly taller paper collar at the back for a framed look
+                const backLift = Math.max(0, -Math.sin(theta)) * 0.34 * smoothstep(0.45, 1.0, v);
+                const r = baseR + ruffle;
+                const py = y + backLift + Math.sin(theta * 6) * 0.04 * smoothstep(0.6, 1.0, v);
+
+                const px = Math.cos(theta) * r;
+                const pz = Math.sin(theta) * r;
+                const nrm = norm3(Math.cos(theta) + foldWave * 0.5, -0.18 + v * 0.28, Math.sin(theta));
+
+                const shadeT = clamp(0.42 + 0.45 * Math.sin(theta * 7 + 0.4) + 0.22 * v, 0, 1);
+                let col = mixColor(C_WRAP_DARK, C_WRAP_MID, smoothstep(0.1, 0.65, shadeT));
+                col = mixColor(col, C_WRAP_LIGHT, smoothstep(0.65, 1.0, shadeT));
+                // Inner darker crease inside upper collar
+                if (v > 0.78) {
+                  col = mixColor(col, C_WRAP_LIGHT, (v - 0.78) * 1.4);
+                }
+
+                pushVoxel(staticVoxels, [px, py, pz], nrm, col, 0.092, 0);
+              }
+            }
+
+            // Inner overlapping tissue collar petals peeking behind the foliage
+            const collarSegs = 56;
+            for (let i = 0; i < collarSegs; i++) {
+              const theta = (i / collarSegs) * TAU;
+              const backBias = clamp(0.55 - 0.55 * Math.sin(theta), 0.15, 1.0);
+              for (let j = 0; j < 7; j++) {
+                const t = j / 6;
+                const r = 1.24 + t * 0.34 + Math.sin(theta * 8) * 0.06;
+                const py = 0.28 + t * 0.36 * backBias + Math.cos(theta * 9) * 0.05;
+                const px = Math.cos(theta) * r;
+                const pz = Math.sin(theta) * r;
+                const col = mixColor(C_WRAP_MID, C_WRAP_LIGHT, t * 0.75 + 0.15);
+                pushVoxel(staticVoxels, [px, py, pz], [Math.cos(theta), 0.35, Math.sin(theta)], col, 0.088, 0);
+              }
+            }
+
+            // Satin Ribbon Belt at front waist (y ≈ -1.52)
+            const beltY = -1.54;
+            const beltR = 0.395;
+            for (let i = 0; i < 64; i++) {
+              const theta = (i / 64) * TAU;
+              for (let h = -2; h <= 2; h++) {
+                const py = beltY + h * 0.036;
+                const r = beltR + 0.015 * Math.cos(h * 0.7);
+                const px = Math.cos(theta) * r;
+                const pz = Math.sin(theta) * r;
+                const col = mixColor(C_BOW_BASE, C_BOW_LIGHT, 0.5 + 0.45 * Math.cos(h * 0.8));
+                pushVoxel(staticVoxels, [px, py, pz], [Math.cos(theta), 0.1, Math.sin(theta)], col, 0.044, 0);
+              }
+            }
+
+            // Front Satin Bow Loops & Tails
+            const bowZ = beltR + 0.045;
+            // Knot center
+            for (let dx = -2; dx <= 2; dx++) {
+              for (let dy = -2; dy <= 2; dy++) {
+                const p = [dx * 0.028, beltY + dy * 0.028, bowZ + 0.035];
+                const col = mixColor(C_BOW_BASE, C_BOW_LIGHT, 0.65 - Math.abs(dx) * 0.12);
+                pushVoxel(staticVoxels, p, [dx * 0.2, dy * 0.2, 1], col, 0.040, 0);
+              }
+            }
+            // Left & right satin loops: filled, with a crease, so the knot reads as
+            // a tied bow at close range instead of two rings.
+            for (const side of [-1, 1]) {
+              const loopCx = side * 0.150;
+              for (let ix = -6; ix <= 6; ix++) {
+                for (let iy = -5; iy <= 5; iy++) {
+                  const fx = ix / 6, fy = iy / 5;
+                  const rr = fx * fx + fy * fy;
+                  if (rr > 1.0) continue;
+                  const lx = loopCx + fx * 0.132;
+                  const ly = beltY + fy * 0.104;
+                  const bulge = Math.sqrt(Math.max(0, 1 - rr)) * 0.072;
+                  const lz = bowZ + 0.030 + bulge;
+                  let col = mixColor(C_BOW_BASE, C_BOW_LIGHT, 0.28 + 0.58 * (1 - rr));
+                  if (Math.abs(fy) < 0.14) col = mixColor(col, [126, 66, 88], 0.42);
+                  if (fy < -0.6) col = mixColor(col, [150, 84, 106], 0.30);
+                  pushVoxel(staticVoxels, [lx, ly, lz], norm3(fx * side * 0.4, fy * 0.4, 1), col, 0.026, 0);
+                }
+              }
+              // Hanging satin ribbon tails
+              for (let t = 0; t < 18; t++) {
+                const f = t / 17;
+                for (let w = -1; w <= 1; w++) {
+                  const tx = side * (0.045 + f * 0.16) + Math.sin(f * 3.2) * 0.02 + w * 0.024;
+                  const ty = beltY - 0.05 - f * 0.42;
+                  const tz = bowZ + 0.02 + f * 0.06 + Math.cos(f * 2.5) * 0.015;
+                  const col = mixColor(C_BOW_BASE, C_BOW_LIGHT, 0.45 + 0.4 * Math.sin(f * 3.0));
+                  pushVoxel(staticVoxels, [tx, ty, tz], [side * 0.25, -0.1, 0.95], col, 0.038, 0);
+                }
+              }
+            }
+          }
+
+          // -----------------------------
+          // 2. Dense Green Foliage Cushion
+          // -----------------------------
+          function buildFoliageCushion() {
+            const domeCenter = [0, 0.26, 0];
+
+            // Inner emerald cushion, kept low: it sits behind the blooms so the gaps
+            // read as shadow between flowers instead of a green ball in the middle.
+            const cushionPts = 520;
+            for (let i = 0; i < cushionPts; i++) {
+              const yNorm = 1 - (i / (cushionPts - 1)) * 0.92;
+              const radius = Math.sqrt(Math.max(0, 1 - yNorm * yNorm));
+              const theta = i * 2.399963229728653; // golden angle
+              const rx = Math.cos(theta) * radius * 1.02;
+              const ry = yNorm * 0.50;
+              const rz = Math.sin(theta) * radius * 0.98;
+              const pos = [domeCenter[0] + rx, domeCenter[1] + ry, domeCenter[2] + rz];
+              const nrm = norm3(rx, ry + 0.25, rz);
+              const shade = rand();
+              let col = shade < 0.6 ? C_SHADOW_GREEN : mixColor(C_LEAF_DEEP, C_LEAF_DARK, 0.45);
+              pushVoxel(staticVoxels, pos, nrm, col, 0.068, 1);
+            }
+
+            // Sculpted glossy emerald leaves fanning around the dome rim & peeking between blooms
+            const leafCount = 24;
+            for (let l = 0; l < leafCount; l++) {
+              const angle = (l / leafCount) * TAU + (rand() - 0.5) * 0.14;
+              const ring = l % 3;
+              const tilt = ring === 0 ? 0.16 : ring === 1 ? 0.34 : 0.58;
+              const origin = [
+                Math.cos(angle) * (0.98 - ring * 0.16),
+                0.24 + ring * 0.16 + (rand() - 0.5) * 0.10,
+                Math.sin(angle) * (0.95 - ring * 0.16)
+              ];
+              const axis = norm3(Math.cos(angle), tilt, Math.sin(angle));
+              const frame = makeFrame(axis, (rand() - 0.5) * 0.5);
+              const len = 0.15 + rand() * 0.09;
+              const maxW = 0.10 + rand() * 0.035;
+
+              for (let s = 0; s < 10; s++) {
+                const u = s / 9;
+                const wProfile = Math.sin(u * Math.PI) * maxW;
+                const arch = Math.sin(u * Math.PI * 0.85) * 0.09;
+                const stepsW = Math.max(1, Math.round(wProfile / 0.042));
+                for (let wi = -stepsW; wi <= stepsW; wi++) {
+                  const wf = wi / Math.max(1, stepsW);
+                  const lx = wf * wProfile;
+                  const ly = u * len;
+                  const lz = arch - Math.abs(wf) * 0.035;
+                  const pos = toWorld(frame, origin, lx, ly, lz);
+                  const nrm = toWorld(frame, [0, 0, 0], wf * 0.4, 0.3, 0.85);
+                  let col = mixColor(C_LEAF_DEEP, C_LEAF_DARK, u * 0.85);
+                  col = mixColor(col, C_LEAF_MID, smoothstep(0.25, 0.95, u) * (1 - Math.abs(wf) * 0.7) * 0.7);
+                  if (wi === 0) col = mixColor(col, C_LEAF_LIGHT, 0.22);
+                  pushVoxel(staticVoxels, pos, nrm, col, 0.048, 1);
+                }
+              }
+            }
+          }
+
+          // -----------------------------
+          // 3. Pink Stargazer Lilies (10 large sculpted blooms)
+          // -----------------------------
+          function buildLilyOld(origin, axis, sizeScale, spin) {
+            const frame = makeFrame(axis, spin);
+            const petals = 6;
+            const petalLen = 0.52 * sizeScale;
+            const petalWidth = 0.19 * sizeScale;
+
+            for (let p = 0; p < petals; p++) {
+              const pAngle = (p / petals) * TAU;
+              const ca = Math.cos(pAngle);
+              const sa = Math.sin(pAngle);
+              const isInner = p % 2 === 1;
+              const lift = isInner ? 0.04 : 0.0;
+
+              for (let si = 0; si < 13; si++) {
+                const u = si / 12; // 0 = throat, 1 = curved tip
+                const wEnv = Math.sin(Math.pow(u, 0.78) * Math.PI) * petalWidth;
+                const curl = 0.14 * sizeScale * u - 0.19 * sizeScale * Math.pow(u, 2.5);
+                const rad = (0.045 + u * petalLen);
+                const cols = Math.max(1, Math.round(wEnv / 0.036));
+
+                for (let wi = -cols; wi <= cols; wi++) {
+                  const wf = wi / Math.max(1, cols);
+                  const wOff = wf * wEnv;
+                  const cup = (wf * wf) * 0.055 * sizeScale * Math.sin(u * Math.PI);
+
+                  // Local petal coords rotated by pAngle around up axis
+                  const lx = ca * rad - sa * wOff;
+                  const lz = sa * rad + ca * wOff;
+                  const ly = curl + cup + lift;
+
+                  const pos = toWorld(frame, origin, lx, ly, lz);
+                  const nrm = toWorld(frame, [0, 0, 0], ca * 0.25 + sa * wf * 0.35, 0.88, sa * 0.25 - ca * wf * 0.35);
+
+                  // Color gradient: deep magenta throat -> soft pink mid -> crisp white edge
+                  let col = mixColor(C_LILY_CENTER, C_LILY_MID, smoothstep(0.08, 0.62, u));
+                  col = mixColor(col, C_LILY_EDGE, smoothstep(0.68, 0.98, Math.max(u, Math.abs(wf))));
+
+                  // Pale green central midrib vein
+                  if (Math.abs(wf) < 0.18 && u < 0.68) {
+                    col = mixColor(col, C_LILY_VEIN, 0.65 * (1 - u * 0.9));
+                  }
+
+                  // Subtle burgundy speckles near center-mid
+                  if (u > 0.18 && u < 0.72 && Math.abs(wf) < 0.65 && rand() < 0.14) {
+                    col = mixColor(col, C_LILY_SPEC, 0.82);
+                  }
+
+                  pushVoxel(staticVoxels, pos, nrm, col, 0.040 * sizeScale, 3);
+                }
+              }
+            }
+
+            // Central Stigma (pale green tip)
+            for (let k = 0; k < 5; k++) {
+              const ly = 0.05 + k * 0.048 * sizeScale;
+              const pos = toWorld(frame, origin, 0, ly, 0);
+              const col = k === 4 ? C_STIGMA : C_FILAMENT;
+              pushVoxel(staticVoxels, pos, frame.up, col, 0.032 * sizeScale, 3);
+            }
+
+            // 6 Stamens with warm golden-orange anthers
+            for (let s = 0; s < 6; s++) {
+              const a = (s / 6) * TAU + 0.25;
+              const ca = Math.cos(a);
+              const sa = Math.sin(a);
+              for (let k = 1; k <= 4; k++) {
+                const f = k / 4;
+                const r = f * 0.12 * sizeScale;
+                const ly = 0.04 + f * 0.21 * sizeScale;
+                const pos = toWorld(frame, origin, ca * r, ly, sa * r);
+                const col = k === 4 ? C_ANTHER : C_FILAMENT;
+                const sz = k === 4 ? 0.038 * sizeScale : 0.022 * sizeScale;
+                pushVoxel(staticVoxels, pos, frame.up, col, sz, 3);
+              }
+            }
+          }
+
+          // -----------------------------
+          // 4. Layered Spiral Roses (20 plump blooms)
+          // -----------------------------
+          function buildRoseOld(origin, axis, sizeScale, palette, spin) {
+            const frame = makeFrame(axis, spin);
+            const petals = 17;
+
+            for (let k = 0; k < petals; k++) {
+              const q = k / (petals - 1); // 0 = tight core, 1 = outer open petal
+              const reach = (0.09 + 0.23 * q) * sizeScale;
+              const span = 1.45 - 0.35 * q;
+              const baseAngle = k * 2.3999632297; // golden angle spiral
+              const stepsS = 5;
+              const stepsU = Math.max(4, Math.round(5 + q * 4));
+
+              for (let si = 0; si < stepsS; si++) {
+                const s = 0.2 + (si / (stepsS - 1)) * 0.8;
+                const curl = 0.14 * q * smoothstep(0.55, 1.0, s) * sizeScale;
+                const lean = (0.18 + 0.82 * q) * 0.95;
+
+                for (let ui = 0; ui < stepsU; ui++) {
+                  const u = (ui / (stepsU - 1)) * 2 - 1;
+                  const edge = 1.0 - 0.22 * u * u;
+                  const ang = baseAngle + u * span * 0.52;
+                  const rad = reach * (0.45 + 0.65 * s * edge * Math.sin(lean)) + curl * 0.35;
+                  const h = (0.11 + 0.16 * s * edge * Math.cos(lean * 0.72) - curl * 0.28) * sizeScale;
+
+                  const lx = rad * Math.cos(ang);
+                  const lz = rad * Math.sin(ang);
+                  const pos = toWorld(frame, origin, lx, h, lz);
+                  const nrm = toWorld(frame, [0, 0, 0], Math.cos(ang) * 0.75, 0.65, Math.sin(ang) * 0.75);
+
+                  // Rich inner shadow to soft bright rim
+                  let col = mixColor(palette.dark, palette.mid, smoothstep(0.0, 0.75, s * 0.85 + q * 0.2));
+                  col = mixColor(col, palette.light, smoothstep(0.68, 1.0, s * edge));
+
+                  pushVoxel(staticVoxels, pos, nrm, col, 0.042 * sizeScale, 2);
+                }
+              }
+            }
+          }
+
+          // -----------------------------
+          // 5. Delicate White Baby's Breath Clusters (35 clusters)
+          // -----------------------------
+          function buildBabysBreath(center) {
+            registerBloom(center, "breath", 0.17);
+            const dots = 6 + Math.floor(rand() * 5);
+            for (let i = 0; i < dots; i++) {
+              const ox = (rand() - 0.5) * 0.24;
+              const oy = (rand() - 0.5) * 0.18;
+              const oz = (rand() - 0.5) * 0.24;
+              const pos = [center[0] + ox, center[1] + oy, center[2] + oz];
+              const col = mixColor(C_BABY_BREATH, [255, 255, 255], rand() * 0.6);
+              pushVoxel(staticVoxels, pos, norm3(ox, 0.7, oz), col, 0.022 + rand() * 0.008, 3);
+            }
+          }
+
+          // -----------------------------
+          // Assemble Full Overflowing Floral Dome
+          // -----------------------------
+          buildWrappingConeAndBow();
+          buildFoliageCushion();
+
+          // -----------------------------
+          // Bloom layout: rings of heads wrapping the dome, each about a quarter
+          // of the dome across, facing out from a point inside the bouquet.
+          // -----------------------------
+          const DOME_C = [0, 0.72, 0];
+          function domeSpot(a, radius, y) {
+            const px = Math.cos(a) * radius;
+            const pz = Math.sin(a) * radius;
+            const dx = px - DOME_C[0], dy = y - DOME_C[1], dz = pz - DOME_C[2];
+            return { pos: [px, y, pz], axis: norm3(dx, dy + 0.22, dz) };
+          }
+          const lilySpec = [
+            [0.00, 0.24, 1.30, 1.02],
+            [1.05, 0.66, 1.16, 0.98], [3.10, 0.66, 1.16, 0.96], [5.15, 0.66, 1.16, 0.98],
+            [2.05, 1.08, 0.93, 0.96], [4.20, 1.08, 0.93, 0.95], [6.05, 1.10, 0.92, 0.96],
+            [0.55, 1.24, 0.64, 0.94]
+          ];
+          for (const s of lilySpec) {
+            const spot = domeSpot(s[0], s[1], s[2]);
+            buildLily(spot.pos, spot.axis, s[3], s[0] * 1.7);
+          }
+          const roseSpec = [
+            [0.55, 0.30, 1.30, 0.94, 1], [2.60, 0.34, 1.28, 0.92, 2], [4.40, 0.32, 1.29, 0.93, 0],
+            [1.95, 0.70, 1.14, 0.97, 3], [4.05, 0.70, 1.14, 0.96, 0], [6.10, 0.68, 1.15, 0.95, 2],
+            [0.00, 1.10, 0.92, 0.97, 1], [2.55, 1.10, 0.92, 0.96, 3], [4.95, 1.10, 0.92, 0.96, 0],
+            [1.35, 1.24, 0.62, 0.94, 2], [3.60, 1.24, 0.62, 0.95, 1], [5.55, 1.24, 0.62, 0.94, 3],
+            [0.95, 1.12, 0.84, 0.93, 0], [2.30, 1.13, 0.80, 0.92, 3], [4.15, 1.12, 0.82, 0.93, 1], [5.35, 1.13, 0.80, 0.92, 0]
+          ];
+          for (const r of roseSpec) {
+            const spot = domeSpot(r[0], r[1], r[2]);
+            buildRose(spot.pos, spot.axis, r[3], ROSE_PALETTES[r[4]], r[0] * 1.9);
+          }
+          // Extra heads so the bouquet reads full rather than arranged.
+          for (let i = 0; i < 9; i++) {
+            const a = i * 2.3999632 + 0.9;
+            const rad = 0.52 + Math.sqrt((i + 0.5) / 9) * 0.66;
+            const y = 1.31 - Math.pow(rad / 1.24, 2) * 0.40;
+            const spot = domeSpot(a, rad, y);
+            buildRose(spot.pos, spot.axis, 0.88 + rand() * 0.07, ROSE_PALETTES[(i + 2) % 4], a * 1.9);
+          }
+          for (let i = 0; i < 4; i++) {
+            const a = i * 2.3999632 + 2.1;
+            const rad = 0.70 + (i % 2) * 0.30;
+            const y = 1.18 - (i % 2) * 0.16;
+            const spot = domeSpot(a, rad, y);
+            buildLily(spot.pos, spot.axis, 0.92 + rand() * 0.06, a * 1.7);
+          }
+
+          // A mixed bouquet: different species round the crown, not one head repeated.
+          const extraSpecies = ["gerbera", "tulip", "peony", "rose", "lily"];
+          for (let i = 0; i < 15; i++) {
+            const kind = extraSpecies[i % extraSpecies.length];
+            const a = i * 2.3999632 + 1.7;
+            const rad = 0.38 + Math.sqrt((i + 0.5) / 15) * 0.76;
+            const y = 1.34 - Math.pow(rad / 1.24, 2) * 0.34;
+            const spot = domeSpot(a, rad, y);
+            if (kind === "gerbera") buildGerbera(spot.pos, spot.axis, 0.90, GERBERA_PALETTES[i % 3], a * 1.9);
+            else if (kind === "tulip") buildTulip(spot.pos, spot.axis, 0.92, TULIP_PALETTES[i % 2], a * 1.9);
+            else if (kind === "peony") buildPeony(spot.pos, spot.axis, 0.88, PEONY_PALETTES[i % 2], a * 1.9);
+            else if (kind === "lily") buildLily(spot.pos, spot.axis, 0.88, a * 1.7);
+            else buildRose(spot.pos, spot.axis, 0.84 + rand() * 0.06, ROSE_PALETTES[i % 4], a * 1.9);
+          }
+
+          // White baby's breath tucked around edges & between blooms
+          for (let i = 0; i < 34; i++) {
+            const theta = (i / 34) * TAU + (rand() - 0.5) * 0.2;
+            const ringR = 0.72 + rand() * 0.54;
+            const y = 0.48 + (1.0 - (ringR - 0.72) / 0.54) * 0.74 + (rand() - 0.5) * 0.16;
+            buildBabysBreath([
+              Math.cos(theta) * ringR,
+              y,
+              Math.sin(theta) * ringR
+            ]);
+          }
+
+          // -----------------------------
+          // 6. Iridescent Blue Morpho Butterfly
+          // -----------------------------
+          function buildButterflyVoxels() {
+            const C_BLUE_DEEP = hexToRgb("#0047ab");
+            const C_BLUE_MID  = hexToRgb("#1e90ff");
+            const C_BLUE_CYAN = hexToRgb("#00bfff");
+            const C_DARK_EDGE = hexToRgb("#0c1428");
+
+            // Body
+            for (let i = -3; i <= 3; i++) {
+              butterflyVoxels.push({
+                lx: 0, ly: i * 0.025, lz: 0,
+                r: 18, g: 24, b: 42, size: 0.032, side: 0
+              });
+            }
+
+            // Left & right symmetric forewings + hindwings
+            for (const side of [-1, 1]) {
+              // Forewing
+              for (let u = 1; u <= 8; u++) {
+                const uf = u / 8;
+                const yMin = -0.02 - uf * 0.04;
+                const yMax = 0.06 + Math.sin(uf * Math.PI * 0.85) * 0.16;
+                const stepsY = Math.max(2, Math.round((yMax - yMin) / 0.028));
+                for (let vi = 0; vi <= stepsY; vi++) {
+                  const vf = vi / stepsY;
+                  const ly = lerp(yMin, yMax, vf);
+                  const lx = side * (0.02 + uf * 0.24);
+                  const isEdge = u === 8 || vi === stepsY;
+                  let col = isEdge ? C_DARK_EDGE : mixColor(C_BLUE_DEEP, C_BLUE_MID, smoothstep(0.0, 0.75, uf));
+                  if (!isEdge && uf > 0.35 && uf < 0.82 && vf > 0.25 && vf < 0.82) {
+                    col = mixColor(col, C_BLUE_CYAN, 0.65);
+                  }
+                  butterflyVoxels.push({
+                    lx, ly, lz: 0,
+                    r: Math.round(col[0]), g: Math.round(col[1]), b: Math.round(col[2]),
+                    size: 0.034, side
+                  });
+                }
+              }
+
+              // Hindwing
+              for (let u = 1; u <= 6; u++) {
+                const uf = u / 6;
+                const yMin = -0.14 - Math.sin(uf * Math.PI) * 0.04;
+                const yMax = -0.01;
+                const stepsY = 4;
+                for (let vi = 0; vi <= stepsY; vi++) {
+                  const vf = vi / stepsY;
+                  const ly = lerp(yMin, yMax, vf);
+                  const lx = side * (0.02 + uf * 0.17);
+                  const isEdge = u === 6 || vi === 0;
+                  const col = isEdge ? C_DARK_EDGE : mixColor(C_BLUE_DEEP, C_BLUE_MID, 0.55 * (1 - uf * 0.3) + vf * 0.35);
+                  butterflyVoxels.push({
+                    lx, ly, lz: 0,
+                    r: Math.round(col[0]), g: Math.round(col[1]), b: Math.round(col[2]),
+                    size: 0.031, side
+                  });
+                }
+              }
+            }
+          }
+          buildButterflyVoxels();
+
+          // Intro choreography, matched to the reference reel: the butterfly circles
+          // the bouquet in a wide orbit while the voxels fly into place, so it reads as
+          // the thing assembling the flowers. She starts level with the wrap, rises to
+          // the crown over one and three-quarter turns (passing behind the dome on the
+          // far side, which depth sorting occludes), hovers above the dome, then climbs
+          // away to the upper right the way the reference does.
+          const SPIRAL_START = 0.85;
+          const SPIRAL_TOP = 4.90;
+          const HOVER_END = 6.40;
+          const SPIRAL_TURNS = 1.75;
+          const SPIRAL_A0 = -0.55;
+          const ORBIT_R = 1.72;
+
+          function spiralAngleAt(t) {
+            if (t < SPIRAL_TOP) {
+              const u = clamp((t - SPIRAL_START) / (SPIRAL_TOP - SPIRAL_START), 0, 1);
+              return SPIRAL_A0 + u * TAU * SPIRAL_TURNS;
+            }
+            const u = clamp((t - SPIRAL_TOP) / (HOVER_END - SPIRAL_TOP), 0, 1);
+            return SPIRAL_A0 + TAU * SPIRAL_TURNS + u * TAU * 0.55;
+          }
+
+          // She starts perched on the knot of the bow, so the very first frame has
+          // her sitting on the ribbon next to the tap prompt.
+          const PERCH = [0.02, -1.44, 0.54];
+          const PERCH_END = 0.55;
+          const TAKEOFF_END = 2.20;
+
+          function butterflyPos(t) {
+            if (t <= PERCH_END) return [PERCH[0], PERCH[1], PERCH[2]];
+            const u = easeInOutSine(clamp((t - PERCH_END) / (TAKEOFF_END - PERCH_END), 0, 1));
+            const sp = evalButterflyPos(Math.max(t, SPIRAL_START + 0.25));
+            return [
+              lerp(PERCH[0], sp[0], u),
+              lerp(PERCH[1], sp[1], u) + Math.sin(u * Math.PI) * 0.26,
+              lerp(PERCH[2], sp[2], u)
+            ];
+          }
+
+          function evalButterflyPos(t) {
+            let x, y, z;
+            if (t < HOVER_END) {
+              const ang = spiralAngleAt(t);
+              if (t < SPIRAL_TOP) {
+                const u = clamp((t - SPIRAL_START) / (SPIRAL_TOP - SPIRAL_START), 0, 1);
+                const rise = easeInOutSine(u);
+                const radius = ORBIT_R + Math.sin(u * Math.PI) * 0.22;
+                x = Math.cos(ang) * radius;
+                z = Math.sin(ang) * radius * 0.94;
+                y = lerp(0.62, 1.98, Math.pow(rise, 0.72)) + Math.sin(ang * 2.0) * 0.09;
+              } else {
+                const u = (t - SPIRAL_TOP) / (HOVER_END - SPIRAL_TOP);
+                const radius = lerp(ORBIT_R, ORBIT_R - 0.12, easeInOutSine(u));
+                x = Math.cos(ang) * radius;
+                z = Math.sin(ang) * radius * 0.94;
+                y = 2.02 + Math.sin(u * Math.PI) * 0.12 + Math.sin(t * 2.6) * 0.04;
+              }
+            } else if (t < 10.90) {
+              const u = easeInOutSine((t - HOVER_END) / (10.90 - HOVER_END));
+              x = lerp(0.53, 1.30, u);
+              y = lerp(1.98, 2.45, u) + Math.sin(u * Math.PI) * 0.16;
+              z = lerp(-1.10, -1.05, u) + Math.sin(u * Math.PI) * 0.18;
+            } else {
+              const u = easeInOutSine(clamp((t - 10.90) / 3.60, 0, 1));
+              x = lerp(1.30, 2.30, u);
+              y = lerp(2.35, 2.62, u) + Math.sin(u * Math.PI) * 0.22;
+              z = lerp(-1.05, 0.20, u) - Math.sin(u * Math.PI) * 0.18;
+            }
+            return [x, y, z];
+          }
+
+          // -----------------------------
+          // Render Loop
+          // -----------------------------
+          // -----------------------------
+          // Frame buffer
+          // Voxels are written into flat typed arrays and drawn with a linear
+          // counting sort on depth. A comparison sort of ~40k objects allocated a
+          // frame was what made the previous build stutter on a phone.
+          // -----------------------------
+          const MAXV = 160000;
+          const dX = new Float32Array(MAXV);
+          const dY = new Float32Array(MAXV);
+          const dS = new Float32Array(MAXV);
+          const dZ = new Float32Array(MAXV);
+          const dR = new Uint8Array(MAXV);
+          const dG = new Uint8Array(MAXV);
+          const dB = new Uint8Array(MAXV);
+          const dA = new Float32Array(MAXV);
+          let dCount = 0;
+
+          function pushDraw(depth, px, py, ps, r, g, b, a) {
+            if (dCount >= MAXV) return;
+            const k = dCount++;
+            dZ[k] = depth;
+            dX[k] = px;
+            dY[k] = py;
+            dS[k] = ps;
+            dR[k] = r < 0 ? 0 : r > 255 ? 255 : r;
+            dG[k] = g < 0 ? 0 : g > 255 ? 255 : g;
+            dB[k] = b < 0 ? 0 : b > 255 ? 255 : b;
+            dA[k] = a;
+          }
+
+          const NBUCKETS = 40;
+          const bCount = new Int32Array(NBUCKETS);
+          const bStart = new Int32Array(NBUCKETS + 1);
+          const order = new Int32Array(MAXV);
+          const cssCache = new Map();
+
+          function css(r, g, b) {
+            // Quantised so the cache stays small; 32 levels per channel is finer
+            // than the shading ramp and costs nothing visible.
+            const qr = (r & 0xFC) | 2, qg = (g & 0xFC) | 2, qb = (b & 0xFC) | 2;
+            const key = (qr << 16) | (qg << 8) | qb;
+            let s = cssCache.get(key);
+            if (s === undefined) {
+              s = "rgb(" + qr + "," + qg + "," + qb + ")";
+              cssCache.set(key, s);
+            }
+            return s;
+          }
+
+          let lastDrawn = 0;
+          function flushDraw() {
+            if (dCount === 0) return;
+            lastDrawn = dCount;
+            let zmin = Infinity, zmax = -Infinity;
+            for (let i = 0; i < dCount; i++) {
+              const z = dZ[i];
+              if (z < zmin) zmin = z;
+              if (z > zmax) zmax = z;
+            }
+            const span = Math.max(0.0001, zmax - zmin);
+            const scale = (NBUCKETS - 1) / span;
+            bCount.fill(0);
+            for (let i = 0; i < dCount; i++) {
+              const bi = ((dZ[i] - zmin) * scale) | 0;
+              bCount[bi]++;
+            }
+            bStart[0] = 0;
+            for (let i = 0; i < NBUCKETS; i++) bStart[i + 1] = bStart[i] + bCount[i];
+            const cursor = bCount;
+            const pos = new Int32Array(NBUCKETS);
+            for (let i = 0; i < NBUCKETS; i++) pos[i] = bStart[i];
+            for (let i = 0; i < dCount; i++) {
+              const bi = ((dZ[i] - zmin) * scale) | 0;
+              order[pos[bi]++] = i;
+            }
+            if (gl) {
+              if (!glReady) {
+                try {
+                  initGL();
+                } catch (e) {
+                  // A driver that cannot build the shaders gets the canvas path
+                  // instead of a blank page.
+                  fallbackTo2D();
+                }
+              }
+            }
+            if (gl) {
+              gl.clearColor(0, 0, 0, 1);
+              gl.clear(gl.COLOR_BUFFER_BIT);
+              glBackground();
+              let n = 0;
+              for (let bi = NBUCKETS - 1; bi >= 0; bi--) {
+                const end = bStart[bi + 1];
+                for (let p = bStart[bi]; p < end; p++) {
+                  const k = order[p];
+                  const o = n * GL_STRIDE;
+                  glData[o] = dX[k];
+                  glData[o + 1] = dY[k];
+                  glData[o + 2] = dS[k];
+                  glData[o + 3] = dR[k] / 255;
+                  glData[o + 4] = dG[k] / 255;
+                  glData[o + 5] = dB[k] / 255;
+                  glData[o + 6] = dA[k];
+                  n++;
+                }
+              }
+              glInstances(n);
+            } else {
+              // Far buckets first: the painter's order the voxels need.
+              for (let bi = NBUCKETS - 1; bi >= 0; bi--) {
+                const end = bStart[bi + 1];
+                let last = "";
+                for (let p = bStart[bi]; p < end; p++) {
+                  const k = order[p];
+                  const a = dA[k];
+                  if (a < 0.99) {
+                    ctx.fillStyle = "rgba(" + (dR[k] & 0xF8) + "," + (dG[k] & 0xF8) + "," + (dB[k] & 0xF8) + "," + a.toFixed(2) + ")";
+                  } else {
+                    const s = css(dR[k], dG[k], dB[k]);
+                    if (s !== last) { ctx.fillStyle = s; last = s; }
+                  }
+                  ctx.fillRect(dX[k], dY[k], dS[k], dS[k]);
+                }
+              }
+            }
+            dCount = 0;
+          }
+          let wingPhaseAcc = 0;
+
+          // -----------------------------
+          // Detail pass (replaces the earlier, flatter builders)
+          // Blooms are sized to the dome the way real bouquet heads are: about a
+          // quarter of the dome across, so each one reads as its own flower.
+          // Petals are sampled by arc length so the sheets stay solid, with a
+          // dark seam between neighbouring petals and a bright rim.
+          // -----------------------------
+          function buildRose(origin, axis, sizeScale, palette, spin) {
+            registerBloom(origin, "rose", 0.30 * sizeScale);
+            const frame = makeFrame(axis, spin);
+            const S = sizeScale;
+            const VS = 0.030 * S;   // voxel edge: half the v20 size, twice the detail
+            const ST = 0.019 * S;   // sample spacing along a petal
+            const rings = [
+              { n: 5, ph: 0.30, len: 0.300, y0: -0.010, cup: 0.075, lean: 0.55 },
+              { n: 5, ph: 0.94, len: 0.215, y0: 0.042, cup: 0.062, lean: 0.45 },
+              { n: 4, ph: 1.60, len: 0.150, y0: 0.090, cup: 0.048, lean: 0.35 },
+              { n: 3, ph: 2.35, len: 0.088, y0: 0.122, cup: 0.030, lean: 0.20 }
+            ];
+            for (let li = 0; li < rings.length; li++) {
+              const R = rings[li];
+              const halfMax = (Math.PI / R.n) * 0.92;
+              for (let p = 0; p < R.n; p++) {
+                const a0 = R.ph + (p / R.n) * TAU;
+                const rows = Math.max(7, Math.round((R.len * S) / ST));
+                for (let r = 0; r <= rows; r++) {
+                  const u = r / rows;
+                  const prof = Math.sin(Math.pow(u, 0.58) * Math.PI * 0.96);
+                  const rad = (0.030 + u * R.len) * S;
+                  const lift = (R.y0 + R.cup * Math.sin(u * Math.PI * 0.85) + u * 0.045 * R.lean) * S;
+                  const half = halfMax * prof;
+                  const cols = Math.max(1, Math.round((half * rad) / ST));
+                  for (let c = -cols; c <= cols; c++) {
+                    const wf = c / cols;
+                    const ang = a0 + wf * half;
+                    const cup = wf * wf * 0.050 * S * Math.sin(u * Math.PI);
+                    const pos = toWorld(frame, origin, Math.cos(ang) * rad, lift + cup, Math.sin(ang) * rad);
+                    const nrm = toWorld(frame, [0, 0, 0], Math.cos(ang) * 0.60, 0.80, Math.sin(ang) * 0.60);
+                    let col = mixColor(palette.dark, palette.mid, smoothstep(0.0, 0.52, u));
+                    col = mixColor(col, palette.light, smoothstep(0.55, 1.0, u) * (1 - Math.abs(wf) * 0.5));
+                    if (Math.abs(wf) > 0.74) col = mixColor(col, palette.dark, 0.72);
+                    if (u > 0.76) col = mixColor(col, [255, 252, 253], (u - 0.76) * 1.9 * (1 - Math.abs(wf) * 0.75));
+                    const gr = 0.95 + rand() * 0.10;
+                    col = [col[0] * gr, col[1] * gr, col[2] * gr];
+                    pushVoxel(staticVoxels, pos, nrm, col, VS, 2);
+                  }
+                }
+              }
+            }
+            for (let k = 0; k < 14; k++) {
+              const a = k * 2.3999632;
+              const rr = (0.018 + (k % 3) * 0.009) * S;
+              const pos = toWorld(frame, origin, Math.cos(a) * rr, (0.118 + (k % 2) * 0.018) * S, Math.sin(a) * rr);
+              pushVoxel(staticVoxels, pos, frame.up, mixColor(palette.dark, palette.mid, 0.22), 0.019 * S, 2);
+            }
+          }
+
+          function buildLily(origin, axis, sizeScale, spin) {
+            registerBloom(origin, "lily", 0.33 * sizeScale);
+            const frame = makeFrame(axis, spin);
+            const S = sizeScale;
+            const VS = 0.029 * S;
+            const ST = 0.018 * S;
+            const petals = 6;
+            const len = 0.335 * S;
+            const halfMax = (Math.PI / petals) * 0.86;
+            for (let p = 0; p < petals; p++) {
+              const a0 = (p / petals) * TAU;
+              const outer = p % 2 === 0;
+              const rows = Math.max(9, Math.round(len / ST));
+              for (let r = 0; r <= rows; r++) {
+                const u = r / rows;
+                const prof = Math.sin(Math.pow(u, 0.62) * Math.PI * 0.96);
+                const rad = (0.028 + u * len);
+                const lift = (0.008 + (outer ? 0.105 : 0.140) * Math.sin(u * Math.PI * 0.72) - 0.070 * Math.pow(u, 2.6)) * S;
+                const half = halfMax * prof;
+                const cols = Math.max(1, Math.round((half * rad) / ST));
+                for (let c = -cols; c <= cols; c++) {
+                  const wf = c / cols;
+                  const ang = a0 + wf * half;
+                  const cup = wf * wf * 0.045 * S * Math.sin(u * Math.PI);
+                  const pos = toWorld(frame, origin, Math.cos(ang) * rad, lift + cup, Math.sin(ang) * rad);
+                  const nrm = toWorld(frame, [0, 0, 0], Math.cos(ang) * 0.34, 0.92, Math.sin(ang) * 0.34);
+                  let col = mixColor(C_LILY_CENTER, C_LILY_MID, smoothstep(0.05, 0.52, u));
+                  col = mixColor(col, C_LILY_EDGE, smoothstep(0.58, 0.97, Math.max(u, Math.abs(wf) * 0.90)));
+                  if (Math.abs(wf) < 0.13) col = mixColor(col, C_LILY_VEIN, 0.70 * (1 - u * 0.45));
+                  if (Math.abs(wf) > 0.74) col = mixColor(col, C_LILY_CENTER, 0.68);
+                  if (u > 0.12 && u < 0.62 && Math.abs(wf) < 0.62 && rand() < 0.12) col = mixColor(col, C_LILY_SPEC, 0.88);
+                  if (u > 0.70 && Math.abs(wf) < 0.62) col = mixColor(col, [255, 253, 253], (u - 0.70) * 0.9);
+                  const gr = 0.96 + rand() * 0.08;
+                  col = [col[0] * gr, col[1] * gr, col[2] * gr];
+                  pushVoxel(staticVoxels, pos, nrm, col, VS, 3);
+                }
+              }
+            }
+            for (let s = 0; s < 3; s++) {
+              const a = ((s + 0.5) / 3) * TAU;
+              for (let k = 1; k <= 4; k++) {
+                const f = k / 4;
+                const r = (0.06 + f * 0.19) * S;
+                const pos = toWorld(frame, origin, Math.cos(a) * r, (0.015 - f * 0.045) * S, Math.sin(a) * r);
+                pushVoxel(staticVoxels, pos, norm3(Math.cos(a) * 0.4, -0.2, Math.sin(a) * 0.4), mixColor(C_LEAF_DARK, C_LEAF_MID, 0.40), 0.030 * S, 1);
+              }
+            }
+            for (let k = 0; k < 6; k++) {
+              const pos = toWorld(frame, origin, 0, (0.028 + k * 0.028) * S, 0);
+              pushVoxel(staticVoxels, pos, frame.up, k === 5 ? C_STIGMA : C_FILAMENT, (k === 5 ? 0.026 : 0.021) * S, 3);
+            }
+            for (let s = 0; s < 6; s++) {
+              const a = (s / 6) * TAU + 0.25;
+              const ca = Math.cos(a), sa = Math.sin(a);
+              for (let k = 1; k <= 6; k++) {
+                const f = k / 6;
+                const r = f * 0.085 * S;
+                const pos = toWorld(frame, origin, ca * r, (0.025 + f * 0.135) * S, sa * r);
+                pushVoxel(staticVoxels, pos, frame.up, k === 6 ? C_ANTHER : C_FILAMENT, (k === 6 ? 0.026 : 0.016) * S, 3);
+              }
+            }
+          }
+
+          // A tulip: a closed cup of four wide petals, narrow at the base.
+          function buildTulip(origin, axis, sizeScale, palette, spin) {
+            registerBloom(origin, "tulip", 0.26 * sizeScale);
+            const frame = makeFrame(axis, spin);
+            const S = sizeScale;
+            const VS = 0.030 * S;
+            const ST = 0.019 * S;
+            const petals = 4;
+            const len = 0.36 * S;
+            for (let p = 0; p < petals; p++) {
+              const a0 = (p / petals) * TAU + 0.4;
+              const halfMax = (Math.PI / petals) * 1.25;
+              const rows = Math.max(8, Math.round(len / ST));
+              for (let r = 0; r <= rows; r++) {
+                const u = r / rows;
+                const rad = (0.030 + u * 0.115) * S;
+                const lift = (-0.02 + u * len * 0.95) * S;
+                const half = halfMax * (0.55 + 0.45 * Math.sin(u * Math.PI * 0.85));
+                const cols = Math.max(1, Math.round((half * rad) / ST));
+                for (let c = -cols; c <= cols; c++) {
+                  const wf = c / cols;
+                  const ang = a0 + wf * half;
+                  const cup = (1 - wf * wf) * 0.035 * S * (0.4 + u);
+                  const rr = rad - cup;
+                  const pos = toWorld(frame, origin, Math.cos(ang) * rr, lift, Math.sin(ang) * rr);
+                  const nrm = toWorld(frame, [0, 0, 0], Math.cos(ang), 0.25, Math.sin(ang));
+                  let col = mixColor(palette.dark, palette.mid, smoothstep(0.0, 0.75, u));
+                  col = mixColor(col, palette.light, smoothstep(0.75, 1.0, u) * (1 - Math.abs(wf) * 0.4));
+                  if (Math.abs(wf) > 0.78) col = mixColor(col, palette.dark, 0.6);
+                  const gr = 0.96 + rand() * 0.08;
+                  pushVoxel(staticVoxels, pos, nrm, [col[0] * gr, col[1] * gr, col[2] * gr], VS, 2);
+                }
+              }
+            }
+          }
+
+          // A gerbera: a flat disc of many thin petals round a dark centre.
+          function buildGerbera(origin, axis, sizeScale, palette, spin) {
+            registerBloom(origin, "gerbera", 0.30 * sizeScale);
+            const frame = makeFrame(axis, spin);
+            const S = sizeScale;
+            const VS = 0.028 * S;
+            const ST = 0.018 * S;
+            const petals = 18;
+            const len = 0.30 * S;
+            for (let p = 0; p < petals; p++) {
+              const a0 = (p / petals) * TAU;
+              const halfMax = (Math.PI / petals) * 0.85;
+              const rows = Math.max(6, Math.round(len / ST));
+              for (let r = 1; r <= rows; r++) {
+                const u = r / rows;
+                const rad = (0.045 + u * len) * S;
+                const lift = (u * 0.030) * S;
+                const half = halfMax * (0.35 + 0.65 * Math.sin(Math.pow(u, 0.7) * Math.PI * 0.9));
+                const cols = Math.max(1, Math.round((half * rad) / ST));
+                for (let c = -cols; c <= cols; c++) {
+                  const wf = c / cols;
+                  const ang = a0 + wf * half;
+                  const pos = toWorld(frame, origin, Math.cos(ang) * rad, lift, Math.sin(ang) * rad);
+                  const nrm = toWorld(frame, [0, 0, 0], Math.cos(ang) * 0.25, 1.0, Math.sin(ang) * 0.25);
+                  let col = mixColor(palette.dark, palette.mid, 0.25 + 0.5 * u);
+                  col = mixColor(col, palette.light, smoothstep(0.55, 1.0, u) * (1 - Math.abs(wf) * 0.3));
+                  if (Math.abs(wf) > 0.8) col = mixColor(col, palette.dark, 0.5);
+                  pushVoxel(staticVoxels, pos, nrm, col, VS, 2);
+                }
+              }
+            }
+            for (let i = 0; i < 90; i++) {
+              const a = i * 2.3999632;
+              const rr = Math.sqrt(i / 90) * 0.085 * S;
+              const pos = toWorld(frame, origin, Math.cos(a) * rr, 0.012 * S, Math.sin(a) * rr);
+              const col = mixColor([120, 52, 74], [196, 120, 140], rand() * 0.6);
+              pushVoxel(staticVoxels, pos, frame.up, col, 0.020 * S, 2);
+            }
+          }
+
+          // A peony: whorls of cupped petals packed into a soft ball.
+          function buildPeony(origin, axis, sizeScale, palette, spin) {
+            registerBloom(origin, "peony", 0.30 * sizeScale);
+            const frame = makeFrame(axis, spin);
+            const S = sizeScale;
+            const VS = 0.028 * S;
+            const ST = 0.018 * S;
+            const whorls = [
+              { n: 7, tilt: 1.15, len: 0.26, y: 0.00 },
+              { n: 6, tilt: 0.85, len: 0.20, y: 0.06 },
+              { n: 5, tilt: 0.55, len: 0.15, y: 0.11 },
+              { n: 4, tilt: 0.25, len: 0.10, y: 0.15 }
+            ];
+            for (let w = 0; w < whorls.length; w++) {
+              const W = whorls[w];
+              for (let p = 0; p < W.n; p++) {
+                const a0 = (p / W.n) * TAU + w * 0.55;
+                const rows = Math.max(6, Math.round((W.len * S) / ST));
+                for (let r = 0; r <= rows; r++) {
+                  const u = r / rows;
+                  const rad = (0.035 + u * W.len) * S;
+                  const lift = (W.y + u * W.len * (1 - W.tilt) * 0.9) * S;
+                  const half = (Math.PI / W.n) * 1.05 * (0.5 + 0.5 * Math.sin(u * Math.PI * 0.9));
+                  const cols = Math.max(1, Math.round((half * rad) / ST));
+                  for (let c = -cols; c <= cols; c++) {
+                    const wf = c / cols;
+                    const ang = a0 + wf * half;
+                    const cup = (1 - wf * wf) * 0.030 * S;
+                    const pos = toWorld(frame, origin, Math.cos(ang) * rad, lift + cup, Math.sin(ang) * rad);
+                    const nrm = toWorld(frame, [0, 0, 0], Math.cos(ang) * 0.7, 0.7, Math.sin(ang) * 0.7);
+                    let col = mixColor(palette.dark, palette.mid, smoothstep(0, 0.6, u + w * 0.1));
+                    col = mixColor(col, palette.light, smoothstep(0.6, 1.0, u) * 0.8);
+                    if (Math.abs(wf) > 0.75) col = mixColor(col, palette.dark, 0.55);
+                    pushVoxel(staticVoxels, pos, nrm, col, VS, 2);
+                  }
+                }
+              }
+            }
+          }
+
+          // Leaves standing up through the crown so the overhead pass shows green
+          // structure between the blooms instead of one flat pink disc.
+          function buildTopLeaves() {
+            const n = 6;
+            for (let i = 0; i < n; i++) {
+              const ang = (i / n) * TAU + 0.35;
+              const ringR = 0.52 + (i % 3) * 0.22;
+              const origin = [Math.cos(ang) * ringR, 0.66 + (i % 3) * 0.06, Math.sin(ang) * ringR];
+              const axis = norm3(Math.cos(ang) * 0.85, 1.0, Math.sin(ang) * 0.85);
+              const frame = makeFrame(axis, (i * 0.73) % TAU);
+              const len = 0.13 + (i % 3) * 0.025;
+              for (let s = 0; s <= 8; s++) {
+                const u = s / 8;
+                const prof = Math.sin(u * Math.PI * 0.92) * 0.062;
+                const arch = Math.sin(u * Math.PI) * 0.075;
+                const steps = Math.max(1, Math.round(prof / 0.034));
+                for (let wi = -steps; wi <= steps; wi++) {
+                  const wf = wi / steps;
+                  const pos = toWorld(frame, origin, wf * prof, u * len, arch - Math.abs(wf) * 0.026);
+                  const nrm = toWorld(frame, [0, 0, 0], wf * 0.5, 0.35, 0.9);
+                  let col = mixColor(C_LEAF_DEEP, C_LEAF_DARK, 0.35 + u * 0.55);
+                  if (wi === 0) col = mixColor(col, C_LEAF_MID, 0.35);
+                  if (Math.abs(wf) > 0.8) col = mixColor(col, C_LEAF_DEEP, 0.45);
+                  pushVoxel(staticVoxels, pos, nrm, col, 0.040, 1);
+                }
+              }
+            }
+          }
+
+          // Bow structure: a larger rear loop each side, a bright fold line along
+          // the top of each front loop, and a crisp highlight and shadow on the knot.
+          function buildBowDetail() {
+            const beltY = -1.54;
+            const bowZ = 0.44;
+            for (const side of [-1, 1]) {
+              for (let u = 0; u < 16; u++) {
+                const a = (u / 15) * Math.PI * 0.95 + 0.08;
+                const lx = side * (0.14 + Math.cos(a) * 0.128);
+                const ly = beltY + Math.sin(a) * 0.093 + 0.012;
+                const lz = bowZ + 0.035 + Math.sin(a * 0.5) * 0.052;
+                pushVoxel(staticVoxels, [lx, ly, lz], norm3(side * 0.3, 0.55, 0.78), mixColor(C_BOW_BASE, C_BOW_LIGHT, 0.85), 0.028, 0);
+              }
+              for (let w = -1; w <= 1; w++) {
+                pushVoxel(staticVoxels, [side * 0.045, beltY + w * 0.030, bowZ + 0.075], norm3(0, 0, 1), mixColor(C_BOW_BASE, [120, 60, 82], 0.55), 0.034, 0);
+              }
+            }
+            for (let dx = -1; dx <= 1; dx++) {
+              pushVoxel(staticVoxels, [dx * 0.030, beltY + 0.055, bowZ + 0.085], norm3(0, 0.5, 0.86), mixColor(C_BOW_LIGHT, [255, 250, 252], 0.5), 0.032, 0);
+              pushVoxel(staticVoxels, [dx * 0.030, beltY - 0.062, bowZ + 0.075], norm3(0, -0.4, 0.9), mixColor(C_BOW_BASE, [110, 55, 76], 0.45), 0.032, 0);
+            }
+          }
+
+          buildTopLeaves();
+          buildBowDetail();
+
+          // Dense green fill so the dome never shows black gaps between blooms.
+          function buildCushionFill() {
+            const center = [0, 0.24, 0];
+            const pts = 2200;
+            for (let i = 0; i < pts; i++) {
+              const yNorm = 1 - (i / (pts - 1)) * 0.96;
+              const radius = Math.sqrt(Math.max(0, 1 - yNorm * yNorm));
+              const theta = i * 2.399963229728653;
+              const rx = Math.cos(theta) * radius * 1.03;
+              const ry = yNorm * 0.48;
+              const rz = Math.sin(theta) * radius * 0.99;
+              const pos = [center[0] + rx, center[1] + ry, center[2] + rz];
+              const nrm = norm3(rx, ry + 0.25, rz);
+              const sh = rand();
+              const col = sh < 0.62 ? C_SHADOW_GREEN : mixColor(C_LEAF_DEEP, C_LEAF_DARK, 0.4);
+              pushVoxel(staticVoxels, pos, nrm, col, 0.066, 1);
+            }
+          }
+          buildCushionFill();
+          assignBloomTimes();
+
+          // -----------------------------
+          // Observer camera path
+          // The bouquet never moves: the camera walks around it, rises over the
+          // dome and comes back down, so the parallax is real (near flowers slide
+          // past far ones instead of the whole object spinning in place).
+          // -----------------------------
+          const CAM_KEYS = [
+            { t: 0.00, az: 0.000, el: -0.030, d: 1.35, ty: -1.50, tz: 0.52, e: 0 }, // the bow, and her on it
+            { t: 0.50, az: 0.030, el: -0.025, d: 1.40, ty: -1.49, tz: 0.50, e: 0 }, // hold until the press
+            { t: 1.15, az: 0.320, el: 0.340, d: 3.55, ty: -0.10, tz: 0.00, e: 1 },  // pull back for the burst
+            { t: 3.90, az: 1.950, el: 0.560, d: 3.40, ty: -0.02, tz: 0.00, e: 1 },  // side orbit
+            { t: 4.25, az: 1.950, el: 0.560, d: 3.40, ty: -0.02, tz: 0.00, e: 0 },  // hold
+            { t: 6.10, az: 3.400, el: 0.950, d: 3.20, ty:  0.10, tz: 0.00, e: 1 },  // climb
+            { t: 6.45, az: 3.400, el: 0.950, d: 3.20, ty:  0.10, tz: 0.00, e: 0 },  // hold
+            { t: 8.20, az: 4.550, el: 1.390, d: 3.30, ty:  0.28, tz: 0.00, e: 1 },  // over the dome
+            { t: 9.10, az: 4.750, el: 1.390, d: 3.25, ty:  0.28, tz: 0.00, e: 0 },  // overhead hold
+            { t: 10.95, az: 5.800, el: 0.500, d: 3.50, ty: -0.02, tz: 0.00, e: 1 }, // descent
+            { t: 12.60, az: 6.280, el: 0.400, d: 3.55, ty: -0.10, tz: 0.00, e: 1 },
+            { t: 15.00, az: 6.850, el: 0.380, d: 3.50, ty: -0.10, tz: 0.00, e: 1 }
+          ];
+          const DRIFT_RATE = 0.17;          // rad/s slow orbit once the show ends
+          const _pose = { az: 0, el: 0, d: 4, tx: 0, ty: 0, tz: 0 };
+
+          function camPose(t) {
+            let i = 0;
+            while (i < CAM_KEYS.length - 2 && t > CAM_KEYS[i + 1].t) i++;
+            const a = CAM_KEYS[i], b = CAM_KEYS[i + 1];
+            let u = clamp((t - a.t) / Math.max(0.0001, b.t - a.t), 0, 1);
+            if (a.e === 1) u = u * u * (3 - 2 * u);
+            _pose.az = lerp(a.az, b.az, u);
+            _pose.el = lerp(a.el, b.el, u);
+            _pose.d = lerp(a.d, b.d, u);
+            _pose.tx = 0;
+            _pose.ty = lerp(a.ty, b.ty, u);
+            _pose.tz = lerp(a.tz, b.tz, u);
+            return _pose;
+          }
+
+          // Camera basis. az = 0 puts the camera in front of the bow (+Z).
+          const CAM = { x: 0, y: 0, z: 0, rx: 1, ry: 0, rz: 0, ux: 0, uy: 1, uz: 0, fx: 0, fy: 0, fz: -1 };
+          function setCamera(az, el, dist, tx, ty, tz) {
+            const ce = Math.cos(el), se = Math.sin(el), ca = Math.cos(az), sa = Math.sin(az);
+            const ux = sa * ce, uy = se, uz = ca * ce;      // target -> camera
+            CAM.x = tx + dist * ux; CAM.y = ty + dist * uy; CAM.z = tz + dist * uz;
+            CAM.rx = ca;      CAM.ry = 0;  CAM.rz = -sa;     // screen right
+            CAM.ux = -sa * se; CAM.uy = ce; CAM.uz = -ca * se; // screen up
+            CAM.fx = -ux;     CAM.fy = -uy; CAM.fz = -uz;    // view forward
+          }
+          let pvx = 0, pvy = 0, pvz = 0;
+          function project(px, py, pz) {
+            const ex = px - CAM.x, ey = py - CAM.y, ez = pz - CAM.z;
+            pvx = ex * CAM.rx + ey * CAM.ry + ez * CAM.rz;
+            pvy = ex * CAM.ux + ey * CAM.uy + ez * CAM.uz;
+            pvz = ex * CAM.fx + ey * CAM.fy + ez * CAM.fz;
+          }
+
+          function render(now) {
+            try {
+              const dt = Math.min(Math.max((now - lastTime) / 1000, 0.001), 0.05);
+              lastTime = now;
+              frameTimes.push(dt * 1000);
+              if (frameTimes.length > 240) frameTimes.shift();
+              // Keep the frame budget on weaker phones by trading a little pixel
+              // density, never geometry.
+              if (governorOn && (frameCounter++ % 60) === 59) {
+                const win = frameTimes.slice(-60);
+                const avg = win.reduce((p, c) => p + c, 0) / win.length;
+                if (avg > 19.5 && renderScale > 0.56) {
+                  renderScale = Math.max(0.55, renderScale - 0.25);
+                  resize();
+                } else if (avg < 11.5 && renderScale < 1) {
+                  renderScale = Math.min(1, renderScale + 0.1);
+                  resize();
+                }
+              }
+              camClock += dt;
+
+              if (isPlaying && !showHeld) {
+                if (introLock && timeline > 1.1) showIntroCue();
+                if (revealClock < REVEAL_TOTAL) {
+                  revealClock = Math.min(REVEAL_TOTAL, revealClock + dt);
+                }
+                if (!showDone) {
+                  timeline += dt;
+                  if (timeline >= CYCLE_DURATION) {
+                    timeline = CYCLE_DURATION;
+                    showDone = true;
+                    butterflyTrail.length = 0;
+                    if (introLock) endIntro();
+                  }
+                } else {
+                  idleTime += dt;
+                }
+              }
+              driftRate = lerp(driftRate, driftTarget, clamp(dt * 1.1, 0, 1));
+
+              // Smooth damping on user orbit/zoom controls
+              userYaw = lerp(userYaw, targetUserYaw, clamp(dt * 8.0, 0, 1));
+              userPitch = lerp(userPitch, targetUserPitch, clamp(dt * 8.0, 0, 1));
+              userZoom = lerp(userZoom, targetUserZoom, clamp(dt * 8.0, 0, 1));
+
+              if (!gl && (!bgGrad || bgW !== width || bgH !== height)) {
+                bgGrad = ctx.createRadialGradient(width * 0.5, height * 0.44, 0,
+                  width * 0.5, height * 0.44, Math.max(width, height) * 0.62);
+                bgGrad.addColorStop(0, "#1c1017");
+                bgGrad.addColorStop(0.55, "#0b0609");
+                bgGrad.addColorStop(1, "#000000");
+                bgW = width;
+                bgH = height;
+              }
+              if (!gl) {
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, width, height);
+              }
+
+              let pose;
+              if (!showDone) {
+                pose = camPose(timeline);
+              } else {
+                _pose.az = 6.85 + driftRate * idleTime;
+                _pose.el = 0.38;
+                _pose.d = 3.50;
+                _pose.tx = 0;
+                _pose.ty = -0.10;
+                _pose.tz = 0;
+                pose = _pose;
+              }
+
+              // A whisper of handheld float so the shot never looks frozen.
+              const hhAz = Math.sin(camClock * 0.83) * 0.0055 + Math.sin(camClock * 2.11 + 1.7) * 0.0022;
+              const hhEl = Math.sin(camClock * 1.07 + 0.6) * 0.0042;
+              const az = pose.az + userYaw + hhAz;
+              const el = clamp(pose.el + userPitch + hhEl, -0.12, 1.44);
+              const dist = Math.max(0.62, pose.d * userZoom);
+              setCamera(az, el, dist, pose.tx, pose.ty, pose.tz);
+
+              const focal = Math.min(width, height) * 0.92;
+              const cx = width * 0.5;
+              const cy = height * 0.46;
+
+              const jsT0 = performance.now();
+              dCount = 0;
+
+              // 1. Bouquet voxels
+              const nStatic = staticVoxels.length;
+              const revealed = revealClock >= REVEAL_TOTAL;
+              if (revealed) {
+                // Settled bouquet: no easing, no trig, no exp per voxel. This is the
+                // path that runs for almost the whole life of the page.
+                for (let i = 0; i < nStatic; i++) {
+                  const v = staticVoxels[i];
+                  project(v.x, v.y, v.z);
+                  if (pvz < 0.24) continue;
+                  const scale = focal / pvz;
+                  const ps = v.size * scale;
+                  const px = cx + pvx * scale;
+                  const py = cy - pvy * scale;
+                  if (px + ps < -24 || px - ps > width + 24 || py + ps < -24 || py - ps > height + 24) continue;
+                  const nf = v.nx * CAM.fx + v.ny * CAM.fy + v.nz * CAM.fz;
+                  if (nf > 0.22) continue;
+                  const rb = 1.0 - (nf < 0 ? -nf : nf);
+                  const shade = v.base + rb * rb * rb * 0.34 * v.aoB;
+                  pushDraw(pvz, px - ps * 0.5, py - ps * 0.5, ps, v.r * shade, v.g * shade, v.b * shade, 1);
+                }
+              }
+              for (let i = 0; revealed ? i < 0 : i < nStatic; i++) {
+                const v = staticVoxels[i];
+                const localT = clamp((revealClock - v.t0) / v.dur, 0, 1);
+                if (localT <= 0.001) continue;
+
+                const easeScale = easeOutBackSoft(localT);
+                const posEase = easeOutCubic(localT);
+                const invE = 1.0 - posEase;
+
+                const swAng = v.swirl * invE * invE * 0.55;
+                const swCos = Math.cos(swAng), swSin = Math.sin(swAng);
+                const dx0 = lerp(v.sx, v.x, posEase) - v.x;
+                const dz0 = lerp(v.sz, v.z, posEase) - v.z;
+
+                const wx = v.x + (dx0 * swCos - dz0 * swSin);
+                const wy = lerp(v.sy, v.y, posEase);
+                const wz = v.z + (dx0 * swSin + dz0 * swCos);
+
+                project(wx, wy, wz);
+                if (pvz < 0.24) continue;
+
+                const scale = focal / pvz;
+                const px = cx + pvx * scale;
+                const py = cy - pvy * scale;
+                const ps = Math.max(1.2, v.size * scale * lerp(0.55, 1.0, easeScale));
+
+                if (px + ps < -24 || px - ps > width + 24 || py + ps < -24 || py - ps > height + 24) continue;
+
+                const ndl = clamp(v.nx * lightDir[0] + v.ny * lightDir[1] + v.nz * lightDir[2], 0, 1);
+                const nf = v.nx * CAM.fx + v.ny * CAM.fy + v.nz * CAM.fz;
+                // A voxel whose face points away from the camera can only sit behind
+                // the surface we can see, so it is not drawn at all.
+                if (nf > 0.22) continue;
+                const rim = Math.pow(1.0 - Math.abs(nf), 3) * 0.34;
+                const ao = clamp(0.62 + 0.38 * (wy + 1.4) / 2.6, 0.50, 1.0);
+                const settleFlash = Math.exp(-Math.pow((localT - 0.88) / 0.14, 2)) * 0.20;
+                const shade = (0.46 + ndl * 0.58 + rim) * ao + settleFlash;
+                const alpha = smoothstep(0.0, 0.35, localT) * clamp(1.0 - (pvz - 8.5) * 0.10, 0.25, 1.0);
+
+                pushDraw(pvz, px - ps * 0.5, py - ps * 0.5, ps,
+                  v.r * shade, v.g * shade, v.b * shade, alpha);
+              }
+
+              // 2. Blue Morpho butterfly
+              const bAlpha = 1.0 - smoothstep(13.80, 14.60, timeline);
+              if (bAlpha > 0.01) {
+                const bPos = butterflyPos(timeline);
+                const bScale = lerp(0.62, 1.0, smoothstep(0.30, 1.70, timeline));
+                // The flight path passes close to the lens on some orbits; fade her
+                // out rather than letting a wing fill half the screen.
+                project(bPos[0], bPos[1], bPos[2]);
+                const bNear = timeline < TAKEOFF_END ? 1 : clamp((pvz - 1.10) / 0.80, 0, 1);
+                const bNext = butterflyPos(Math.min(CYCLE_DURATION, timeline + 0.08));
+                const vx = bNext[0] - bPos[0];
+                const vy = bNext[1] - bPos[1];
+                const vz = bNext[2] - bPos[2];
+
+                const isHover = timeline >= SPIRAL_TOP && timeline <= HOVER_END;
+                const perched = timeline <= PERCH_END + 0.15;
+                const flapFreq = perched ? 2.4 : (isHover ? 7.2 : (vy > 0.015 ? 18.0 : 13.5));
+                if (isPlaying && !showDone) wingPhaseAcc += dt * flapFreq;
+                const flap = Math.sin(wingPhaseAcc) * (isHover ? 0.52 : 0.78);
+
+                // Fine dust falls from her as she climbs round the bouquet.
+                if (isPlaying && !showDone && timeline > PERCH_END && timeline < 6.4) {
+                  powderAcc += dt * 240;
+                  while (powderAcc >= 1) {
+                    powderAcc -= 1;
+                    if (powder.length < 1500) {
+                      powder.push({
+                        x: bPos[0] + (rand() - 0.5) * 0.14,
+                        y: bPos[1] - 0.03 + (rand() - 0.5) * 0.10,
+                        z: bPos[2] + (rand() - 0.5) * 0.14,
+                        vx: (rand() - 0.5) * 0.09,
+                        vy: -0.015 - rand() * 0.075,
+                        vz: (rand() - 0.5) * 0.09,
+                        life: 1.7 + rand() * 1.7,
+                        size: 0.008 + rand() * 0.010,
+                        phase: rand() * TAU
+                      });
+                    }
+                  }
+                }
+
+                if (isPlaying && !showDone && Math.cos(wingPhaseAcc) < -0.68 && Math.random() < 0.55) {
+                  butterflyTrail.push({
+                    x: bPos[0] + (Math.random() - 0.5) * 0.26,
+                    y: bPos[1] + (Math.random() - 0.5) * 0.14,
+                    z: bPos[2] + (Math.random() - 0.5) * 0.18,
+                    vy: -0.09 - Math.random() * 0.12,
+                    life: 1.0,
+                    size: 0.024 + Math.random() * 0.018
+                  });
+                }
+
+                const helixAng = spiralAngleAt(Math.min(timeline, HOVER_END));
+                const toFlight = smoothstep(HOVER_END, HOVER_END + 0.70, timeline);
+                const flightYaw = lerp(Math.sin(helixAng) * 0.55, Math.atan2(vx, vz) * 0.55, toFlight);
+                const headingYaw = lerp(0.30, flightYaw, smoothstep(PERCH_END, TAKEOFF_END * 0.8, timeline));
+                const bankRoll = lerp(Math.cos(helixAng) * 0.26, clamp(-vx * 2.2, -0.55, 0.55), toFlight);
+                const pitchTilt = lerp(clamp(-vy * 0.9, -0.28, 0.28), clamp(-vy * 1.8, -0.4, 0.4), toFlight);
+                const bCosT = Math.cos(headingYaw), bSinT = Math.sin(headingYaw);
+                const bCosR = Math.cos(bankRoll), bSinR = Math.sin(bankRoll);
+                const bCosX = Math.cos(pitchTilt), bSinX = Math.sin(pitchTilt);
+
+                const bx0 = bPos[0];
+                const by0 = bPos[1];
+                const bz0 = bPos[2];
+                const sheen = 0.88 + 0.34 * Math.abs(Math.sin(wingPhaseAcc));
+
+                for (let i = 0; i < butterflyVoxels.length; i++) {
+                  const bv = butterflyVoxels[i];
+                  let lx = bv.lx * bScale;
+                  let ly = bv.ly * bScale;
+                  let lz = bv.lz * bScale;
+                  if (bv.side !== 0) {
+                    const cf = Math.cos(flap * bv.side);
+                    const sf = Math.sin(flap * bv.side);
+                    const nlx = lx * cf - lz * sf;
+                    const nlz = lx * sf + lz * cf;
+                    lx = nlx;
+                    lz = nlz;
+                  }
+
+                  const r1x = lx * bCosR - ly * bSinR;
+                  const r1y = lx * bSinR + ly * bCosR;
+                  const r2y = r1y * bCosX - lz * bSinX;
+                  const r2z = r1y * bSinX + lz * bCosX;
+
+                  const tx = r1x * bCosT + r2z * bSinT + bx0;
+                  const ty = r2y + by0;
+                  const tz = -r1x * bSinT + r2z * bCosT + bz0;
+
+                  project(tx, ty, tz);
+                  if (pvz < 0.24) continue;
+
+                  const scale = focal / pvz;
+                  const px = cx + pvx * scale;
+                  const py = cy - pvy * scale;
+                  const ps = Math.max(1.2, bv.size * scale * bScale);
+
+                  pushDraw(pvz, px - ps * 0.5, py - ps * 0.5, ps,
+                    bv.r * sheen, bv.g * sheen, bv.b * sheen, bAlpha * bNear);
+                }
+              }
+
+              // 3. Fading blue shimmer trail
+              for (let i = butterflyTrail.length - 1; i >= 0; i--) {
+                const pt = butterflyTrail[i];
+                if (isPlaying) {
+                  pt.y += pt.vy * dt;
+                  pt.life -= dt * 0.95;
+                }
+                if (pt.life <= 0) {
+                  butterflyTrail.splice(i, 1);
+                  continue;
+                }
+                project(pt.x, pt.y, pt.z);
+                if (pvz < 0.24) continue;
+                const scale = focal / pvz;
+                const px = cx + pvx * scale;
+                const py = cy - pvy * scale;
+                const ps = Math.max(1.2, pt.size * scale * pt.life);
+                pushDraw(pvz, px - ps * 0.5, py - ps * 0.5, ps, 120, 205, 255, pt.life * 0.65);
+              }
+
+              // 4. Magic dust
+              for (let i = powder.length - 1; i >= 0; i--) {
+                const p = powder[i];
+                if (isPlaying) {
+                  // dust: drifts sideways on a slow sine, barely falls, loses height
+                  const sway = Math.sin(p.phase + p.life * 2.6) * 0.05;
+                  p.x += (p.vx + sway) * dt;
+                  p.y += p.vy * dt;
+                  p.z += (p.vz + sway * 0.6) * dt;
+                  p.vy -= 0.05 * dt;
+                  p.vx *= 0.995;
+                  p.vz *= 0.995;
+                  p.life -= dt * 0.42;
+                }
+                if (p.life <= 0) { powder.splice(i, 1); continue; }
+                project(p.x, p.y, p.z);
+                if (pvz < 0.30) continue;
+                const pscale = focal / pvz;
+                const psize = Math.max(0.9, p.size * pscale);
+                pushDraw(pvz, cx + pvx * pscale - psize * 0.5, cy - pvy * pscale - psize * 0.5, psize,
+                  255, 236, 246, clamp(p.life, 0, 1) * 0.8);
+              }
+
+              flushDraw();
+              jsMs.push(performance.now() - jsT0);
+              if (jsMs.length > 240) jsMs.shift();
+            } catch (err) {
+              console.error("Render error:", err);
+            }
+
+            requestAnimationFrame(render);
+          }
+
+          window.__bouquet = {
+            time: function () { return timeline; },
+            reveal: function () { return revealClock; },
+            hold: function () { showHeld = true; window.__bouquetHold = true; },
+            release: function () { showHeld = false; window.__bouquetHold = false; },
+            held: function () { return showHeld; },
+            stats: frameStats,
+            js: function () {
+              const a = jsMs.slice(-120);
+              if (!a.length) return { n: 0 };
+              const c = a.slice().sort((x, y) => x - y);
+              return { n: a.length, avg: +(a.reduce((p, v) => p + v, 0) / a.length).toFixed(2), p95: +c[Math.floor(c.length * 0.95)].toFixed(2) };
+            },
+            renderer: function () { return gl ? (instExt ? "webgl1-instanced" : "webgl2-instanced") : "canvas2d"; },
+            blooms: function () { return bloomList.length; },
+            counts: function () {
+              const c = { wrap: 0, foliage: 0, roses: 0, lilies: 0, other: 0 };
+              for (let i = 0; i < staticVoxels.length; i++) {
+                const k = staticVoxels[i].cat;
+                if (k === 0) c.wrap++;
+                else if (k === 1) c.foliage++;
+                else if (k === 2) c.roses++;
+                else if (k === 3) c.lilies++;
+                else c.other++;
+              }
+              return c;
+            },
+            drawn: function () { return lastDrawn; },
+            yaw: function () { return userYaw; },
+            zoom: function () { return userZoom; },
+            locked: function () { return introLock; },
+            done: function () { return showDone; },
+            unlock: endIntro,
+            restart: function () {
+              timeline = 0.0;
+              showDone = false;
+              idleTime = 0.0;
+              butterflyTrail.length = 0;
+              isPlaying = true;
+              targetUserYaw = 0; targetUserPitch = 0; targetUserZoom = 1;
+              driftTarget = DRIFT_RATE;
+              if (iconPause) iconPause.style.display = "block";
+              if (iconPlay) iconPlay.style.display = "none";
+            },
+            count: function () { return staticVoxels.length; },
+            pose: function () {
+              return { az: _pose.az, el: _pose.el, d: _pose.d, cy: CAM.y, cx: CAM.x, cz: CAM.z };
+            }
+          };
+
+          requestAnimationFrame(render);
+          requestAnimationFrame(render);
+        } catch (err) {
+          console.error("Init error:", err);
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+      window.addEventListener("load", () => {
+        // Ensure canvas stays properly sized once all assets/layout settle
+        window.dispatchEvent(new Event("resize"));
+      });
+    })();
+    </script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var DEFAULT_NAME = "esraa";
+      var REVEAL_AT = 3200; // ms into the loop when the name settles in
+
+      var nameEl = document.getElementById("vname");
+      var toastEl = document.getElementById("toast");
+      var shareBtn = document.getElementById("btn-copy-link");
+      if (!nameEl || !toastEl) return;
+
+      var current = DEFAULT_NAME;
+      var toastTimer = 0;
+
+      function clean(value) {
+        return String(value == null ? "" : value).replace(/\s+/g, " ").trim().slice(0, 32);
+      }
+
+      function urlName() {
+        var m = /[?&]name=([^&]*)/.exec(window.location.search);
+        if (!m) return "";
+        var raw = m[1].replace(/\+/g, " ");
+        try { raw = decodeURIComponent(raw); } catch (e) {}
+        return clean(raw);
+      }
+
+      function shareUrl(name) {
+        return window.location.origin + window.location.pathname;
+      }
+
+      function startOffset() {
+        var m = /[?&]t=(\d+)/.exec(window.location.search);
+        return m ? Math.min(60000, parseInt(m[1], 10)) : 0;
+      }
+
+      function toast(text) {
+        toastEl.textContent = text;
+        toastEl.classList.add("show");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () {
+          toastEl.classList.remove("show");
+        }, 5200);
+      }
+
+      function paint(name) {
+        current = name;
+        nameEl.textContent = "";
+        nameEl.setAttribute("aria-label", name);
+        nameEl.className = name.length > 14 ? "vname long" : "vname";
+        document.title = name;
+
+        var offset = startOffset();
+        var delay = Math.max(0, REVEAL_AT - offset);
+        var index = 0;
+
+        name.split(" ").filter(Boolean).forEach(function (word, w) {
+          if (w > 0) {
+            var gap = document.createElement("span");
+            gap.className = "gap";
+            nameEl.appendChild(gap);
+          }
+          var wrap = document.createElement("span");
+          wrap.className = "word";
+          Array.prototype.forEach.call(word, function (letter) {
+            var span = document.createElement("span");
+            span.className = "ch";
+            span.textContent = letter;
+            span.style.animationDelay = (delay + index * 65) + "ms";
+            index += 1;
+            wrap.appendChild(span);
+          });
+          nameEl.appendChild(wrap);
+        });
+      }
+
+      function copyLink() {
+        var url = shareUrl(current);
+        var done = function () {
+          var old = shareBtn.textContent;
+          shareBtn.textContent = "Copied";
+          toast("Link copied - it opens with " + current + ".");
+          window.setTimeout(function () { shareBtn.textContent = old; }, 2400);
+        };
+        var fallback = function () {
+          var ta = document.createElement("textarea");
+          ta.value = url;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.top = "-1000px";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); done(); }
+          catch (err) { toast("Copy this link: " + url); }
+          document.body.removeChild(ta);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(done, fallback);
+        } else {
+          fallback();
+        }
+      }
+
+      if (shareBtn) {
+        shareBtn.addEventListener("click", function (e) {
+          e.preventDefault();
+          copyLink();
+        });
+      }
+
+      // Replay restarts the loop; let the name settle in again with it.
+      var replayBtn = document.getElementById("btn-replay");
+      if (replayBtn) {
+        replayBtn.addEventListener("click", function () {
+          paint(current);
+        });
+      }
+
+      // This page is locked to one name: a ?name= in the URL cannot change it,
+      // so the link and its preview can never disagree.
+      paint(DEFAULT_NAME);
+    })();
+  </script>
+    <script>    (function () {
+      "use strict";
+
+      var audio = document.getElementById("bgm");
+      var hint = document.getElementById("hint");
+      if (!audio) return;
+
+      audio.volume = 0.9;
+      audio.setAttribute("playsinline", "");
+      var blobTried = false;
+      var lastError = "";
+      var released = false;
+      // The showcase waits on its first frame until this is cleared, so the music
+      // and the opening start together instead of the show running out silently.
+      window.__bouquetHold = true;
+
+      function hideHint() { if (hint) hint.classList.add("gone"); }
+      function showHint() { if (hint) hint.classList.remove("gone"); }
+
+      function live() {
+        return !audio.paused && !audio.ended && audio.currentTime > 0.04;
+      }
+
+      function release() {
+        if (released) return;
+        released = true;
+        window.__bouquetHold = false;
+        hideHint();
+        var s = window.__bouquet;
+        if (s && s.release) s.release();
+      }
+
+      function onFail(err) {
+        lastError = (err && (err.name || err.message)) || "unknown";
+        if (!blobTried && audio.error) { reloadAsBlob(); return; }
+        showHint();
+      }
+
+      function tryPlay() {
+        if (live()) { release(); return; }
+        var p;
+        try { p = audio.play(); } catch (e) { onFail(e); return; }
+        if (p && typeof p.then === "function") {
+          p.then(release, onFail);
+        } else {
+          release();
+        }
+      }
+
+      // A source the browser refuses to decode is the one failure a gesture cannot
+      // fix: re-read the very same file through a blob URL and try again.
+      function reloadAsBlob() {
+        blobTried = true;
+        try {
+          var xhr = new XMLHttpRequest();
+          xhr.open("GET", "bgm.mp3", true);
+          xhr.responseType = "blob";
+          xhr.onload = function () {
+            if (xhr.status >= 200 && xhr.status < 300 && xhr.response) {
+              try {
+                audio.src = URL.createObjectURL(xhr.response);
+                audio.load();
+                tryPlay();
+              } catch (e) { lastError = "blob:" + e.name; }
+            }
+          };
+          xhr.onerror = function () { lastError = "xhr:network"; };
+          xhr.send();
+        } catch (e) { lastError = "xhr:" + e.name; }
+      }
+
+      audio.addEventListener("error", function () { if (!blobTried) reloadAsBlob(); });
+      audio.addEventListener("playing", release);
+      audio.addEventListener("timeupdate", function () { if (audio.currentTime > 0.04) release(); });
+
+      // Chrome grants the audio permission at touchend / pointerup / click, not at
+      // pointerdown. Listening only to pointerdown is exactly why the page played
+      // no music on a phone, so every one of these is now a start attempt.
+      function gesture(e) {
+        var t = e.target;
+        if (t && t.closest && t.closest("#btn-play")) return;
+        if (live()) { release(); return; }
+        tryPlay();
+      }
+      ["touchend", "pointerup", "mouseup", "click", "keydown"].forEach(function (n) {
+        document.addEventListener(n, gesture, true);
+      });
+      document.addEventListener("touchstart", function () {
+        if (!live()) setTimeout(function () { if (!live()) tryPlay(); }, 0);
+      }, true);
+
+      // A. Autoplay where the browser allows sound without a gesture. Where it is
+      //    blocked the showcase holds on its first frame until the tap arrives, so
+      //    the opening never plays silently and then runs out before the music.
+      tryPlay();
+      setTimeout(function () {
+        if (!released) {
+          showHint();
+          var s = window.__bouquet;
+          if (s && s.release) s.release();   // never leave the page frozen
+        }
+      }, 9000);
+
+      // C. Back to the tab: pick the track up again without restarting it.
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible" && !audio.ended && audio.paused && audio.currentTime > 0.2) {
+          var p = audio.play();
+          if (p && p.catch) p.catch(function () {});
+        }
+      });
+
+      window.__audio = {
+        state: function () {
+          return {
+            paused: audio.paused, ct: +audio.currentTime.toFixed(2), rs: audio.readyState,
+            err: audio.error ? audio.error.code : 0, last: lastError, blob: blobTried,
+            dur: isFinite(audio.duration) ? +audio.duration.toFixed(1) : 0,
+            hint: hint ? hint.className : ""
+          };
+        }
+      };
+    })();
+  </script>
+
+</body>
+</html>
